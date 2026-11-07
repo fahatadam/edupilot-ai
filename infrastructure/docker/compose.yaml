@@ -1,0 +1,85 @@
+name: edupilot-ai
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://localhost:54321}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Configure the local anon key}
+        NEXT_PUBLIC_API_URL: /api/backend
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://localhost:54321}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVER_URL: ${SUPABASE_URL:-http://host.docker.internal:54321}
+      API_INTERNAL_URL: http://backend:4000
+      SITE_URL: ${WEB_ORIGIN:-http://localhost:3000}
+    ports: ['3000:3000']
+    depends_on:
+      backend: { condition: service_healthy }
+    extra_hosts: ['host.docker.internal:host-gateway']
+    networks: [application]
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      SUPABASE_URL: ${SUPABASE_URL:-http://host.docker.internal:54321}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?Configure trusted conversation storage}
+      SUPABASE_JWT_ISSUER: ${SUPABASE_JWT_ISSUER:-http://127.0.0.1:54321/auth/v1}
+      AI_ENGINE_URL: http://ai-engine:8000
+      AI_ENGINE_SHARED_SECRET: ${AI_ENGINE_SHARED_SECRET:?Configure the internal shared secret}
+    ports: ['4000:4000']
+    depends_on:
+      ai-engine: { condition: service_healthy }
+    extra_hosts: ['host.docker.internal:host-gateway']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [application]
+    restart: unless-stopped
+
+  ai-engine:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/ai-engine.Dockerfile
+    environment:
+      APP_ENV: development
+      PORT: 8000
+      AI_ENGINE_SHARED_SECRET: ${AI_ENGINE_SHARED_SECRET}
+      MODEL_PROVIDER: ${MODEL_PROVIDER:-disabled}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    expose: ['8000']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks: [application]
+    restart: unless-stopped
+
+networks:
+  application: { driver: bridge }

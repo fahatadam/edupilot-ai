@@ -1,0 +1,20 @@
+name: Database policies
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/database.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  policies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '3.0.0'
+      - run: supabase start
+      - run: supabase db reset
+      - run: supabase test db
+      - if: always()
+        run: supabase stop

@@ -1,0 +1,1 @@
+Local interaction state uses React state. Server records use TanStack Query with student-session scoped queries. Do not persist access tokens, AI messages or private academic records in localStorage. Introduce a client store only when a concrete cross-screen interaction needs one.

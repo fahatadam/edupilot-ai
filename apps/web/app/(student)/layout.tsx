@@ -1,0 +1,21 @@
+import { redirect } from 'next/navigation';
+import { serverAuth, authConfigured } from '@/lib/supabase/server';
+import { Providers } from '@/components/providers';
+import { AppShell } from '@/components/app-shell';
+export default async function Layout({ children }: { children: React.ReactNode }) {
+  if (!authConfigured()) redirect('/login?notice=setup');
+  const auth = await serverAuth();
+  const {
+    data: { user },
+  } = await auth.auth.getUser();
+  if (!user) redirect('/login');
+  const name =
+    typeof user.user_metadata.full_name === 'string'
+      ? user.user_metadata.full_name.split(' ')[0]
+      : 'Student';
+  return (
+    <Providers key={user.id}>
+      <AppShell name={name ?? 'Student'}>{children}</AppShell>
+    </Providers>
+  );
+}

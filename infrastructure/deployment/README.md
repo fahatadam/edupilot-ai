@@ -1,0 +1,1 @@
+Deployment manifests must be written for a selected host with actual DNS, ingress, secret manager, health checks and migration credentials. Independent application Dockerfiles and local Compose are available under infrastructure/docker. No cloud resources or GitHub remote were provisioned by initialization. See docs/deployment/deployment-guide.md.

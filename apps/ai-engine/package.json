@@ -1,0 +1,11 @@
+{
+  "name": "@edupilot/ai-engine",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node ../../infrastructure/scripts/run-ai.mjs -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log",
+    "build": "node ../../infrastructure/scripts/run-ai.mjs -m compileall -q app",
+    "typecheck": "node ../../infrastructure/scripts/run-ai.mjs -m mypy app",
+    "test": "node ../../infrastructure/scripts/run-ai.mjs -m pytest tests"
+  }
+}

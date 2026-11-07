@@ -1,0 +1,37 @@
+{
+  "name": "@edupilot/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@edupilot/ui": "workspace:*",
+    "@edupilot/types": "workspace:*",
+    "@edupilot/validators": "workspace:*",
+    "@edupilot/constants": "workspace:*",
+    "@edupilot/api-client": "workspace:*",
+    "next": "16.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@supabase/ssr": "0.8.0",
+    "@supabase/supabase-js": "2.119.0",
+    "lucide-react": "0.577.0",
+    "framer-motion": "12.43.0",
+    "react-hook-form": "7.91.0",
+    "@hookform/resolvers": "5.9.2",
+    "@tanstack/react-query": "5.107.1",
+    "recharts": "3.10.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "tailwindcss": "4.3.5"
+  },
+  "type": "module"
+}

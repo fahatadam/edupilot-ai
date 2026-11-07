@@ -1,0 +1,1 @@
+Background processing is deferred until document ingestion or notification delivery exists. The queue contract identifies an authenticated student and a resource. Workers must recheck ownership, use idempotency keys, cap retries and avoid logging student content. Do not add an in-memory queue disguised as durable processing.

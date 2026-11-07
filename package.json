@@ -1,0 +1,48 @@
+{
+  "name": "edupilot-ai",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.32.1",
+  "engines": {
+    "node": ">=22.18.0 <27",
+    "pnpm": ">=10 <11"
+  },
+  "scripts": {
+    "dev": "pnpm build:packages && turbo run dev --parallel",
+    "build:packages": "pnpm --filter \"./packages/*\" -r build",
+    "build": "turbo run build",
+    "lint": "eslint .",
+    "typecheck": "turbo run typecheck",
+    "test": "pnpm build:packages && pnpm --filter @edupilot/backend build && vitest run",
+    "test:ai": "node infrastructure/scripts/run-ai.mjs -m pytest apps/ai-engine/tests",
+    "test:e2e": "playwright test",
+    "test:db": "supabase test db",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "dev:web": "pnpm build:packages && pnpm --filter @edupilot/web dev",
+    "dev:backend": "pnpm build:packages && pnpm --filter @edupilot/backend dev",
+    "test:foundation": "node --test tests/integration/session-security.test.mjs tests/integration/request-body.test.mjs",
+    "test:ai-core": "python infrastructure/scripts/test-ai-core.py",
+    "typecheck:js": "turbo run typecheck --filter=@edupilot/web --filter=@edupilot/backend --filter=\"./packages/*\"",
+    "test:bridge": "pnpm build:packages && pnpm --filter @edupilot/backend build && node infrastructure/scripts/probe-ai-bridge.mjs",
+    "verify:foundation": "python infrastructure/scripts/verify-foundation.py"
+  },
+  "devDependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.0",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.19.2",
+    "eslint": "10.14.0",
+    "eslint-config-prettier": "10.1.8",
+    "jsdom": "31.0.0",
+    "prettier": "3.9.10",
+    "turbo": "2.11.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1",
+    "vitest": "4.1.12"
+  }
+}

@@ -1,0 +1,1 @@
+Before the FUD pilot, measure p95 API latency and error rates under concurrent student sessions. Use provider-free fixtures for load tests to avoid sending private prompts or incurring model charges. Separately evaluate the configured provider with consented test prompts. No throughput claim is made by this foundation.

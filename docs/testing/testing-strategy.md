@@ -1,0 +1,23 @@
+# Testing strategy
+
+Tests cover behavior at important boundaries rather than just file presence. Backend integration tests import compiled output so NestJS decorator metadata is preserved.
+
+| Layer                               | Coverage                                                                  | Command              |
+| ----------------------------------- | ------------------------------------------------------------------------- | -------------------- |
+| Dependency-free session security    | Redirect safety, matching mutation origins and streamed JSON limits       | pnpm test:foundation |
+| Dependency-free internal token core | Matching, invalid, empty and Unicode credentials                          | pnpm test:ai-core    |
+| Shared validators/API transport     | Browser identity injection, URL/file validation, tokens/errors            | pnpm test            |
+| Frontend components                 | Accessible dialogs/progress, disabled auth, form validation               | pnpm test            |
+| NestJS                              | Health, unauthorized access, roles, UUID/input rejection, JWT signatures  | pnpm test            |
+| Internal HTTP contract              | Authenticated backend client request and response validation              | pnpm test            |
+| FastAPI                             | Health, backend auth, invalid input, absent provider, sanitized errors    | pnpm test:ai         |
+| Database                            | pgTAP RLS isolation, public visibility, trusted message write permissions | pnpm test:db         |
+| Browser                             | Marketing/auth routes, protected redirects, desktop/mobile entry points   | pnpm test:e2e        |
+
+The HTTP integration fixture is explicitly test-only. It is not used by application AI routes. A separate real FastAPI bridge probe is provided under infrastructure/scripts and expects an unconfigured provider to return a clear 503.
+
+Run JavaScript builds/strict type checks/lint and Python type/lint checks after installing the development dependencies. Playwright requires browser installation. Supabase tests require the CLI and local Docker database.
+
+Before the pilot, add a complete email-verification/recovery flow test using local mail capture, consented live-provider evaluations, concurrency/performance checks and approved real course/profile journeys. Future retrieval tests must prove cross-student document isolation and citation grounding.
+
+Only executed results may be reported as passing. See [foundation verification](foundation-verification.md) for current results and [initial verification](initial-verification.md) for the earlier restricted-network baseline. Hosted CI execution is separate from local verification.

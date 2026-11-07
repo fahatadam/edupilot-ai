@@ -1,0 +1,1 @@
+Monitor service health, sanitized request/error counts, rate limits, p95 latency and provider availability/cost. Do not collect prompts, AI responses, student records or session tokens. Health endpoints report process operation, not database/provider readiness. Connect a production log/metrics backend after the hosting environment is selected.

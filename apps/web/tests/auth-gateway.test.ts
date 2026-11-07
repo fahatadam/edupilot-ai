@@ -1,0 +1,90 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { POST } from '../app/api/auth/[action]/route';
+import { authResponseSchema } from '@edupilot/validators';
+
+const session = vi.hoisted(() => ({ authConfigured: vi.fn(), serverAuth: vi.fn() }));
+vi.mock('@/lib/supabase/server', () => session);
+const origin = 'http://localhost:3000';
+const context = { params: Promise.resolve({ action: 'login' }) };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv('SITE_URL', origin);
+  session.authConfigured.mockReturnValue(false);
+});
+afterEach(() => vi.unstubAllEnvs());
+
+function request(requestOrigin = origin) {
+  return new Request(origin + '/api/auth/login', {
+    method: 'POST',
+    headers: { Origin: requestOrigin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'fixture@example.test', password: 'test-only-password' }),
+  });
+}
+
+describe('Authentication session gateway', () => {
+  it('reports unavailable recovery instead of claiming a reset request succeeded', async () => {
+    session.authConfigured.mockReturnValue(true);
+    session.serverAuth.mockResolvedValue({
+      auth: { resetPasswordForEmail: async () => ({ error: { code: 'request_timeout' } }) },
+    });
+    const reset = new Request(origin + '/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { Origin: origin },
+      body: JSON.stringify({ email: 'fixture@example.test' }),
+    });
+    const response = await POST(reset, { params: Promise.resolve({ action: 'forgot-password' }) });
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe('SERVICE_UNAVAILABLE');
+  });
+
+  it('keeps recovery responses neutral when no account exists', async () => {
+    session.authConfigured.mockReturnValue(true);
+    session.serverAuth.mockResolvedValue({
+      auth: { resetPasswordForEmail: async () => ({ error: { code: 'user_not_found' } }) },
+    });
+    const reset = new Request(origin + '/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { Origin: origin },
+      body: JSON.stringify({ email: 'fixture@example.test' }),
+    });
+    const response = await POST(reset, { params: Promise.resolve({ action: 'forgot-password' }) });
+    expect(response.status).toBe(200);
+    expect((await response.json()).message).toContain('If an account exists');
+  });
+
+  it('rejects cross-origin mutations before accessing a session', async () => {
+    const response = await POST(request('https://external.example'), context);
+    expect(response.status).toBe(403);
+    expect(authResponseSchema.safeParse(await response.json()).success).toBe(true);
+    expect(session.serverAuth).not.toHaveBeenCalled();
+  });
+
+  it('returns a structured, non-cacheable configuration error', async () => {
+    const response = await POST(request(), context);
+    expect(response.status).toBe(503);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect((await response.json()).error.code).toBe('SERVICE_UNAVAILABLE');
+  });
+
+  it('sanitizes authentication provider exceptions', async () => {
+    session.authConfigured.mockReturnValue(true);
+    session.serverAuth.mockRejectedValue(new Error('private-provider-detail'));
+    const response = await POST(request(), context);
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain('private-provider-detail');
+  });
+
+  it('returns rejected credentials as a validated error instead of an apparent success', async () => {
+    session.authConfigured.mockReturnValue(true);
+    session.serverAuth.mockResolvedValue({
+      auth: { signInWithPassword: async () => ({ error: { message: 'private-provider-detail' } }) },
+    });
+    const response = await POST(request(), context);
+    const body = await response.json();
+    expect(response.status).toBe(401);
+    expect(authResponseSchema.safeParse(body).success).toBe(true);
+    expect(body.error.code).toBe('UNAUTHORIZED');
+    expect(JSON.stringify(body)).not.toContain('private-provider-detail');
+  });
+});
