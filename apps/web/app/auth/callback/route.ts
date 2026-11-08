@@ -8,6 +8,7 @@ import {
   writeAuthFlow,
 } from '@/lib/auth-flow';
 import { safeNext } from '@/lib/security';
+import { frontendPreview } from '@/lib/app-mode';
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const redirect = (path: string) => {
@@ -24,6 +25,7 @@ export async function GET(request: Request) {
   const failure = recoveryRequested
     ? '/reset-password?notice=invalid-link'
     : '/verify-email?notice=invalid-link';
+  if (frontendPreview()) return redirect(recoveryRequested ? '/reset-password' : '/verify-email');
   if (!authConfigured())
     return redirect(recoveryRequested ? '/reset-password?notice=setup' : '/login?notice=setup');
   if (recoveryRequested && !accountFlowsConfigured())

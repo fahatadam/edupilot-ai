@@ -2,7 +2,14 @@ import { redirect } from 'next/navigation';
 import { serverAuth, authConfigured } from '@/lib/supabase/server';
 import { Providers } from '@/components/providers';
 import { AppShell } from '@/components/app-shell';
+import { frontendPreview } from '@/lib/app-mode';
 export default async function Layout({ children }: { children: React.ReactNode }) {
+  if (frontendPreview())
+    return (
+      <Providers key="frontend-preview">
+        <AppShell name="Amina">{children}</AppShell>
+      </Providers>
+    );
   if (!authConfigured()) redirect('/login?notice=setup');
   const auth = await serverAuth();
   const {

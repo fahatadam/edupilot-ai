@@ -5,10 +5,18 @@ import { sameOrigin } from '@/lib/security';
 import { apiFailure } from '@/lib/http-response';
 import { executeAuthAction } from '@/features/auth/server/auth-actions';
 import { AuthOperationError } from '@/features/auth/server/auth-rate-limit';
+import { frontendPreview } from '@/lib/app-mode';
 
 export async function POST(request: Request, { params }: { params: Promise<{ action: string }> }) {
   try {
     if (!sameOrigin(request)) throw new AuthOperationError(403, 'Request origin is not permitted.');
+    if (frontendPreview())
+      return apiFailure(
+        503,
+        'FRONTEND_PREVIEW',
+        'Account services are disconnected in the frontend preview.',
+        crypto.randomUUID(),
+      );
     if (!authConfigured())
       throw new AuthOperationError(503, 'Authentication is not configured yet.');
     const input = await readJsonBody(request);

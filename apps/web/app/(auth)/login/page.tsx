@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { LoginForm } from '@/features/auth/components/login-form';
 import { LoginPageLayout } from '@/features/auth/components/login-page-layout';
 import { authConfigured } from '@/lib/supabase/server';
+import { frontendPreview } from '@/lib/app-mode';
 export const metadata: Metadata = {
   title: 'Sign In',
   description:
@@ -16,7 +17,7 @@ export default async function Page({
   const { notice } = await searchParams;
   return (
     <LoginPageLayout>
-      <LoginForm configured={authConfigured()} notice={notice} />
+      <LoginForm configured={authConfigured()} preview={frontendPreview()} notice={notice} />
     </LoginPageLayout>
   );
 }

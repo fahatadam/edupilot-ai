@@ -6,6 +6,7 @@ No real secrets belong in this repository. Each app loads its own env file: web 
 
 | Variable                      | Requirement / visibility                                                                                                                                                                            |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NEXT_PUBLIC_APP_MODE          | Public build-time mode: `preview` (default, no service calls) or explicitly `connected`; restart/rebuild to change. No service settings are required for the frontend preview                       |
 | NEXT_PUBLIC_SUPABASE_URL      | Public project URL; required for account access                                                                                                                                                     |
 | NEXT_PUBLIC_SUPABASE_ANON_KEY | Public anon project key; required for account access; RLS must be active                                                                                                                            |
 | NEXT_PUBLIC_API_URL           | /api/backend, the same-origin session gateway                                                                                                                                                       |
@@ -14,7 +15,9 @@ No real secrets belong in this repository. Each app loads its own env file: web 
 | AUTH_FLOW_SECRET              | Server-only unique random secret, at least 32 characters; required for signup, verification requests and recovery; example placeholders are rejected                                                |
 | SUPABASE_SERVER_URL           | Optional server-reachable URL for the same project when using local Docker                                                                                                                          |
 
-Do not expose server/service-role/model keys with NEXT_PUBLIC names. Session cookies are HttpOnly and never deliberately stored in browser JavaScript.
+All service settings in the table apply to connected mode. Credentials do not activate integrations while mode is preview. Next.js pins the same mode into browser and server output, and Turbo includes env files in build inputs. See [frontend preview](../design/frontend-preview.md) for frontend-only commands and local-state behaviour.
+
+Do not expose server/service-role/model keys with NEXT_PUBLIC names. Connected session cookies are HttpOnly and never deliberately stored in browser JavaScript.
 
 ## Backend
 

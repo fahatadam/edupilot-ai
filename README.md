@@ -6,6 +6,8 @@ EduPilot AI connects academic assistance, practical skills and career developmen
 
 This repository establishes the student MVP architecture. It does not implement the entire eleven-module ecosystem or claim production readiness.
 
+**Current development phase: frontend only.** Run `pnpm dev` (`pnpm.cmd dev` on PowerShell) and open `http://localhost:3000/dashboard`. The frontend defaults to a clearly labelled preview with fictional data and local interactions; it makes no backend, Supabase Auth or AI requests. No credentials or Python setup are needed. See [frontend preview](docs/design/frontend-preview.md) for supported interactions and how to reconnect later.
+
 ## Product scope
 
 The first phase covers authentication, student onboarding and profiles, the student dashboard, EduTutor, EduPilot Mentor, Learning Academy and basic portfolios.
@@ -50,7 +52,7 @@ tests/           integration, end-to-end, performance
 
 ## Prerequisites
 
-Use Node.js **24 LTS**, pnpm 10.32.1, Python 3.12 or 3.13, uv 0.13.7, Git, and Docker Desktop when using Supabase locally. Node 22.18+ is supported; the verification environment has Node 26.2 and Python 3.13.7. Use Supabase CLI 3.0.0 for database development; the local mail configuration uses its `local_smtp` section.
+For frontend development, use Node.js **24 LTS**, pnpm 10.32.1 and Git. Node 22.18+ is supported. Full-stack work additionally uses Python 3.12 or 3.13, uv 0.13.7 and Docker Desktop for local Supabase. The verification environment has Node 26.2 and Python 3.13.7. Use Supabase CLI 3.0.0 for database development; the local mail configuration uses its `local_smtp` section.
 
 Registry access is necessary for the initial installation. Published stable releases were verified in the registry, and `pnpm-lock.yaml` plus the cross-platform `apps/ai-engine/uv.lock` record dependency resolution. Next.js 16/React 19, NestJS 11 and TypeScript 5 form the verified compatible application baseline. Development tooling uses supported ESLint 10; shared UI and tests use one React version.
 
@@ -62,9 +64,10 @@ From the repository root:
 corepack enable
 corepack prepare pnpm@10.32.1 --activate
 pnpm install --frozen-lockfile
-python -m pip install uv==0.13.7
-uv sync --frozen --extra dev --project apps/ai-engine
+pnpm dev
 ```
+
+Frontend preview requires no environment file. To make the setting explicit, copy `apps/web/.env.example` to `apps/web/.env.local`; it defaults to `NEXT_PUBLIC_APP_MODE=preview`. For full-stack development later, also install uv and run `uv sync --frozen --extra dev --project apps/ai-engine`.
 
 The development scripts automatically use `apps/ai-engine/.venv` when present. Activation is optional for manual Python commands:
 
@@ -85,7 +88,7 @@ PowerShell can block npm/pnpm script wrappers. Use `pnpm.cmd` and `npm.cmd` in t
 
 ## Environment and database
 
-Copy `apps/web/.env.example` to `apps/web/.env.local`, and each service's `.env.example` to its `.env`. Root `.env` is used by Docker Compose only.
+The following service configuration is needed only when reconnecting. Set `NEXT_PUBLIC_APP_MODE=connected` in `apps/web/.env.local`, configure the commented Supabase/auth settings, and restart development or rebuild production. Copy each service's `.env.example` to its `.env`. Root `.env` is used by Docker Compose only; its mode must also be set to `connected` and web rebuilt for integration.
 
 For a local database:
 
@@ -96,7 +99,7 @@ supabase db reset
 
 Use the local anon and service-role keys displayed by your own Supabase instance. Configure asymmetric Supabase signing keys (ES256 or RS256) for JWT verification; legacy HS256 tokens are deliberately rejected. Email confirmation is enabled in the local config. Configure callback URLs and email templates as described in [the deployment guide](docs/deployment/deployment-guide.md).
 
-No credentials are generated or committed by this foundation. Without Supabase settings, the marketing page and backend/AI health endpoints work, while account access is clearly unavailable. AI generation remains disabled until a provider, model, shared secret and trusted conversation storage are configured.
+No credentials are generated or committed by this foundation. In preview mode, all frontend pages work with local example data regardless of service settings. In connected mode, account access is unavailable without Supabase configuration. AI generation remains disabled until a provider, model, shared secret and trusted conversation storage are configured.
 
 Every variable and its visibility is documented in [environment configuration](docs/deployment/environment-configuration.md).
 
@@ -105,8 +108,9 @@ Every variable and its visibility is documented in [environment configuration](d
 After the locked dependencies are installed:
 
 ```sh
-pnpm dev              # all three apps
+pnpm dev              # frontend only, disconnected preview by default
 pnpm dev:web          # frontend only
+pnpm dev:full         # all three apps, for later full-stack development
 pnpm dev:backend      # backend only
 # AI engine only, from apps/ai-engine:
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
@@ -119,6 +123,9 @@ The Compose alternative is `docker compose -f infrastructure/docker/compose.yaml
 ## Quality and build commands
 
 ```sh
+pnpm check:web        # frontend/shared lint and types; frontend/gateway tests
+pnpm build:web        # frontend and shared packages only
+pnpm test:web         # frontend/gateway tests without building the backend
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -128,7 +135,8 @@ pnpm test:ai
 pnpm test:db
 pnpm exec playwright install chromium
 pnpm test:e2e
-pnpm build
+pnpm build            # frontend only
+pnpm build:full       # all applications
 pnpm format
 pnpm format:check
 ```
@@ -140,6 +148,8 @@ Web type checks generate Next.js route declarations first, so they also work in 
 Build the web application before running Playwright. Browser tests start an isolated production server on port 3100 and do not reuse a development server. Playwright can use an installed Chromium browser by setting `PLAYWRIGHT_CHANNEL=msedge` or `chrome`. The default remains Playwright Chromium. See the [screen guide](docs/design/mvp-screen-guide.md) for route interactions and captured design references.
 
 ## Verification status
+
+The [frontend preview](docs/design/frontend-preview.md) passed **99 frontend/gateway tests**, TypeScript, ESLint, formatting and frontend production builds. After the final conversation copy correction, its two workspace component tests and **30 desktop/mobile frontend and registration/recovery browser checks** passed. No backend, Supabase or AI service was required. See [preview verification](docs/testing/frontend-preview-verification.md) for the complete evidence and scope.
 
 Dependency installation and locked resolution succeeded. **41 JavaScript tests, 19 Python tests, 18 dependency-free session/body tests and 6 desktop/mobile browser tests passed**. Strict type checks, lint and application builds passed, and a real NestJS-client-to-FastAPI probe verified internal authentication and the disabled-provider error path. Browser checks used installed Microsoft Edge.
 

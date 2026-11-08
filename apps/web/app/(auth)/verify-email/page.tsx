@@ -3,6 +3,7 @@ import { AuthPageLayout } from '@/features/auth/components/auth-page-layout';
 import { VerificationCard } from '@/features/auth/components/verification-card';
 import { accountFlowsConfigured, readAuthFlow } from '@/lib/auth-flow';
 import { authConfigured, serverAuth } from '@/lib/supabase/server';
+import { frontendPreview } from '@/lib/app-mode';
 export const metadata: Metadata = {
   title: 'Verify Your Email',
   description: 'Verify your email address to activate your EduPilot AI account.',
@@ -14,9 +15,10 @@ export default async function Page({
   searchParams: Promise<{ notice?: string }>;
 }) {
   const { notice } = await searchParams;
-  const pending = await readAuthFlow('verification');
+  const preview = frontendPreview();
+  const pending = preview ? null : await readAuthFlow('verification');
   let verifiedEmail: string | undefined;
-  if (authConfigured()) {
+  if (!preview && authConfigured()) {
     try {
       const auth = await serverAuth();
       const {
@@ -32,6 +34,7 @@ export default async function Page({
     <AuthPageLayout>
       <VerificationCard
         configured={accountFlowsConfigured()}
+        preview={preview}
         verified={!!verifiedEmail}
         email={verifiedEmail ?? (pending?.kind === 'verification' ? pending.email : undefined)}
         cooldown={

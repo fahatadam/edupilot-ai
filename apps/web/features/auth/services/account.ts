@@ -6,6 +6,7 @@ import {
   type RegistrationInput,
 } from '@edupilot/validators';
 import { z } from 'zod';
+import { frontendPreview } from '@/lib/app-mode';
 
 type AuthRequests = {
   register: RegistrationInput;
@@ -36,6 +37,8 @@ export async function accountRequest<Action extends keyof AuthRequests>(
   action: Action,
   input: AuthRequests[Action],
 ) {
+  if (frontendPreview())
+    throw new AccountRequestError('Account services are disconnected in the frontend preview.');
   const payload = schemas[action].parse(input);
   let response: Response;
   try {

@@ -16,6 +16,8 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
+    // Browser checks exercise a preview build; connected boundaries have unit coverage.
+    env: { NEXT_PUBLIC_APP_MODE: 'preview', SITE_URL: 'http://127.0.0.1:3100' },
     command:
       'node apps/web/node_modules/next/dist/bin/next start apps/web --port 3100 --hostname 127.0.0.1',
     url: 'http://127.0.0.1:3100',

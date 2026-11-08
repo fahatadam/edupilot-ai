@@ -1,5 +1,7 @@
 # MVP screen guide
 
+The current frontend design workflow defaults to [standalone preview](frontend-preview.md). All routes below can be reviewed without services; records and completion messages are explicitly labelled previews. The table describes connected-mode behaviour, which is retained for future integration.
+
 The implemented screens share the navy, blue and cyan tokens and accessible primitives in `packages/ui`. The main student journey is four-step registration → email confirmation → dashboard → learning, mentoring and projects, with catalogue-based profile onboarding available separately. Expansion modules have named coming-soon pages.
 
 | Screen                     | Route              | Working foundation and states                                                                                                                                           |
@@ -23,7 +25,7 @@ The desktop shell provides persistent navigation, search, account menu and a mai
 
 ## Public screen references
 
-`screenshots/` contains desktop (1440px) and mobile (390px) captures of landing and authentication screens. The landing redesign includes explicitly labelled fictional interface data and planned features; it never presents them as live student activity. Authentication is unconfigured in these references, so account actions show their honest disabled state. No screenshot contains real student records.
+`screenshots/` contains desktop (1440px) and mobile (390px) captures of landing and authentication screens. The landing redesign includes explicitly labelled fictional interface data and planned features; it never presents them as live student activity. These references predate standalone preview and show unconfigured connected authentication with disabled account actions. No screenshot contains real student records. Regenerated captures reflect the compiled app mode.
 
 - [Landing, desktop](screenshots/landing-desktop.png) and [mobile](screenshots/landing-mobile.png).
 - [Landing hero, desktop](screenshots/landing-hero-desktop.png) and [mobile](screenshots/landing-hero-mobile.png).
@@ -33,6 +35,6 @@ The desktop shell provides persistent navigation, search, account menu and a mai
 - [Email verification, desktop](screenshots/verify-email-desktop.png) and [mobile](screenshots/verify-email-mobile.png).
 - [Password reset, desktop](screenshots/reset-password-desktop.png) and [mobile](screenshots/reset-password-mobile.png).
 
-Build the web application first, then regenerate with `node infrastructure/scripts/capture-design.mjs`. Use `--landing-only`, `--login-only` or `--auth-only` to limit export. See [login design](login-redesign.md) and [registration/recovery](authentication-experience.md) for accessible states, session/recovery behavior and provider setup. Set `PLAYWRIGHT_CHANNEL=msedge` or `chrome` to use an installed system browser; otherwise install Playwright Chromium. Captures respect reduced motion, and the capture server uses a free local port and shuts down after export. The reset capture shows the safe missing-link state; authenticated captures require a configured development Supabase instance and consented test accounts.
+Build the web application first, then regenerate with `node infrastructure/scripts/capture-design.mjs`. Use `--landing-only`, `--login-only` or `--auth-only` to limit export. See [login design](login-redesign.md) and [registration/recovery](authentication-experience.md) for accessible states, session/recovery behavior and provider setup. Set `PLAYWRIGHT_CHANNEL=msedge` or `chrome` to use an installed system browser; otherwise install Playwright Chromium. Captures respect reduced motion, and the capture server uses a free local port and shuts down after export. The existing reset reference shows missing-link guidance. Regenerating from a preview build shows the new-password form; `/reset-password?notice=invalid-link` provides expired-link guidance. Connected student captures require a configured development Supabase instance and consented test accounts.
 
 For later design reviews, use a clearly labelled fictional persona such as Amina Yusuf, a 300-level FUD student interested in software engineering. Keep demonstration data outside production records and do not invent completed courses, grades, AI outputs or institutional access.

@@ -21,6 +21,8 @@ jobs:
       - run: pnpm test:foundation
       - run: pnpm test
       - name: Build Node applications
+        env:
+          NEXT_PUBLIC_APP_MODE: preview
         run: pnpm --filter @edupilot/web... --filter @edupilot/backend... build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

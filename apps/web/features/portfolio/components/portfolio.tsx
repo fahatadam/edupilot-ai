@@ -26,7 +26,9 @@ import {
 import { PageHeading } from '@/components/page-heading';
 import { LoadingState, ErrorState } from '@/components/query-state';
 import { useApi } from '@/hooks/use-api';
+import { frontendPreview } from '@/lib/app-mode';
 export function Portfolio() {
+  const preview = frontendPreview();
   const api = useApi(),
     client = useQueryClient();
   const [open, setOpen] = useState(false),
@@ -35,7 +37,7 @@ export function Portfolio() {
   const remove = useMutation({
     mutationFn: api.deletePortfolio,
     onSuccess: () => {
-      setStatus('Portfolio item deleted.');
+      setStatus(preview ? 'Project removed from this preview only.' : 'Portfolio item deleted.');
       void client.invalidateQueries({ queryKey: ['portfolio'] });
       void client.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -58,7 +60,11 @@ export function Portfolio() {
       await client.invalidateQueries({ queryKey: ['dashboard'] });
       setOpen(false);
       reset();
-      setStatus('Your project has been added.');
+      setStatus(
+        preview
+          ? 'Project added to this preview only. Nothing has been published.'
+          : 'Your project has been added.',
+      );
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Unable to save your project.');
     }
@@ -70,7 +76,11 @@ export function Portfolio() {
       <PageHeading
         eyebrow="SHOW WHAT YOU CAN DO"
         title="My portfolio."
-        description="Collect your projects. Tell your story. Choose what the world can see."
+        description={
+          preview
+            ? 'Explore example projects and try adding your own. Nothing is published or stored remotely.'
+            : 'Collect your projects. Tell your story. Choose what the world can see.'
+        }
       >
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -82,8 +92,9 @@ export function Portfolio() {
           <DialogContent>
             <DialogTitle>Add a portfolio project</DialogTitle>
             <DialogDescription>
-              Projects are private by default. Public items are visible to everyone. Only publish
-              work you want to share.
+              {preview
+                ? 'Try project details and visibility settings. Both visibility choices stay local in this preview.'
+                : 'Projects are private by default. Public items are visible to everyone. Only publish work you want to share.'}
             </DialogDescription>
             <form onSubmit={save} noValidate>
               <div className="field">
@@ -111,7 +122,9 @@ export function Portfolio() {
                 <Label htmlFor="visibility">Visibility</Label>
                 <Select id="visibility" {...register('visibility')}>
                   <option value="private">Private · only you</option>
-                  <option value="public">Public · visible to everyone</option>
+                  <option value="public">
+                    {preview ? 'Public · preview only' : 'Public · visible to everyone'}
+                  </option>
                 </Select>
               </div>
               {Object.values(errors).map((e, i) => (
@@ -136,7 +149,9 @@ export function Portfolio() {
         <div className="tool-grid">
           {q.data.map((item) => (
             <Card key={item.id} className="tool-card">
-              <Badge>{item.visibility === 'public' ? 'Public' : 'Private'}</Badge>
+              <Badge>
+                {item.visibility === 'public' ? (preview ? 'Public preview' : 'Public') : 'Private'}
+              </Badge>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
               {item.project_url && (
@@ -177,7 +192,9 @@ export function Portfolio() {
         </div>
       )}
       <p className="fine-print">
-        You choose which projects to make public. A shareable portfolio page is coming soon.
+        {preview
+          ? 'All projects and visibility changes remain in this preview. A shareable portfolio page is coming soon.'
+          : 'You choose which projects to make public. A shareable portfolio page is coming soon.'}
       </p>
     </>
   );

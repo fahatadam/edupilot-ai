@@ -2,13 +2,19 @@
 import { useState } from 'react';
 import { Card, Alert, Button, Tabs, TabsList, TabsTrigger, TabsContent, Label } from '@edupilot/ui';
 import { PageHeading } from '@/components/page-heading';
+import { frontendPreview } from '@/lib/app-mode';
 export function Settings() {
+  const preview = frontendPreview();
   const [status, setStatus] = useState(''),
     [pending, setPending] = useState(false);
   async function reset() {
     setPending(true);
     try {
-      setStatus('Use the password reset page to receive a secure reset link.');
+      setStatus(
+        preview
+          ? 'You can preview password recovery. Account services and email delivery are disconnected.'
+          : 'Use the password reset page to receive a secure reset link.',
+      );
     } finally {
       setPending(false);
     }
@@ -48,13 +54,14 @@ export function Settings() {
           <Card className="form-card">
             <h2>Your learning stays private.</h2>
             <p>
-              Your academic records, learning enrolments and AI conversations are accessible only to
-              you. Institutional accounts do not have automatic access to private consultations.
+              {preview
+                ? 'Example profile details, course selections, projects and messages stay in this preview. Reloading clears local changes.'
+                : 'Your academic records, learning enrolments and AI conversations are accessible only to you. Institutional accounts do not have automatic access to private consultations.'}
             </p>
             <p>
-              Portfolio items remain private unless you explicitly publish them. AI messages are
-              sent to the configured model provider to generate a response; avoid sharing sensitive
-              personal information.
+              {preview
+                ? 'Nothing is published, sent to a model provider or saved to a database. Use fictional details while reviewing the designs.'
+                : 'Portfolio items remain private unless you explicitly publish them. AI messages are sent to the configured model provider to generate a response; avoid sharing sensitive personal information.'}
             </p>
             <Alert>
               AI guidance can make mistakes. Verify important information and choose carefully what

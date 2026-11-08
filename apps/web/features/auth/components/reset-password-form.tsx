@@ -9,16 +9,19 @@ import { LockKeyhole, ShieldCheck, Link2Off, ArrowRight } from 'lucide-react';
 import { PasswordInput, AuthNotice, SubmitButton } from './form-controls';
 import { PasswordStrength } from './password-strength';
 import { accountRequest, AccountRequestError } from '../services/account';
+import { PreviewNotice } from '@/components/preview-notice';
 import s from './auth.module.css';
 
 export function ResetPasswordForm({
   configured,
   validLink,
   unavailable = false,
+  preview = false,
 }: {
   configured: boolean;
   validLink: boolean;
   unavailable?: boolean;
+  preview?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [updated, setUpdated] = useState(false);
@@ -31,12 +34,12 @@ export function ResetPasswordForm({
     defaultValues: { password: '', confirmPassword: '' },
   });
   const submit = form.handleSubmit(async (data) => {
-    if (!configured || !validLink || lock.current) return;
+    if ((!configured && !preview) || !validLink || lock.current) return;
     lock.current = true;
     setBusy(true);
     setError('');
     try {
-      await accountRequest('reset-password', data);
+      if (!preview) await accountRequest('reset-password', data);
       form.reset({ password: '', confirmPassword: '' });
       setUpdated(true);
     } catch (failure) {
@@ -60,9 +63,11 @@ export function ResetPasswordForm({
         <span className={s.eyebrow}>
           <i /> SECURE. READY. YOURS.
         </span>
-        <h1>Your Password Has Been Updated.</h1>
+        <h1>{preview ? 'Password Reset Preview Complete.' : 'Your Password Has Been Updated.'}</h1>
         <p className={s.intro} role="status">
-          You can now securely sign in with your new password.
+          {preview
+            ? 'Your passwords passed validation. No account password has been changed.'
+            : 'You can now securely sign in with your new password.'}
         </p>
         <Link href="/login" className={[s.primary, s.fullWidth].join(' ')}>
           Continue to Login <ArrowRight size={17} aria-hidden="true" />
@@ -84,7 +89,8 @@ export function ResetPasswordForm({
             ? 'Account recovery is temporarily unavailable. Please try opening your link again shortly.'
             : 'This recovery link is missing, invalid, expired or already used. Request a new password reset link to continue securely.'}
         </p>
-        {!configured && (
+        {preview && <PreviewNotice />}
+        {!configured && !preview && (
           <AuthNotice>
             Password recovery requires configured authentication and secure email flows.
           </AuthNotice>
@@ -108,6 +114,7 @@ export function ResetPasswordForm({
       </span>
       <h1>Create a New Password</h1>
       <p className={s.intro}>Choose a strong password to secure your EduPilot AI account.</p>
+      {preview && <PreviewNotice />}
       <form noValidate onSubmit={submit} aria-busy={busy}>
         <PasswordInput
           id="new-password"
@@ -130,10 +137,15 @@ export function ResetPasswordForm({
           disabled={busy}
         />
         {error && <AuthNotice variant="error">{error}</AuthNotice>}
-        <SubmitButton busy={busy} disabled={!configured}>
+        <SubmitButton busy={busy} disabled={!configured && !preview}>
           {busy ? 'Updating password…' : 'Update Password'}
         </SubmitButton>
       </form>
+      {preview && (
+        <p className={s.switch}>
+          <Link href="/reset-password?notice=invalid-link">Preview an expired reset link</Link>
+        </p>
+      )}
       <p className={s.secureNote}>
         <LockKeyhole size={12} aria-hidden="true" />
         Your reset session is temporary. Sign in again after updating.

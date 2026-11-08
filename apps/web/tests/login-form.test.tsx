@@ -25,6 +25,16 @@ const rejection = {
 };
 
 describe('Premium login form', () => {
+  it('opens the preview dashboard without authenticating or keeping the entered password', async () => {
+    render(<LoginForm configured={false} preview />);
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/dashboard'));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+    expect(screen.getByRole('status')).toHaveTextContent('Opening the example workspace');
+  });
   it('disables unconfigured authentication and keeps recovery and registration available', () => {
     render(<LoginForm configured={false} />);
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeDisabled();

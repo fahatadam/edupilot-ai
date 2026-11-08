@@ -20,6 +20,60 @@ const providerError = () =>
     { status: 503 },
   );
 describe('Verification and password recovery interfaces', () => {
+  it('previews recovery and email correction without claiming email delivery', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ForgotPasswordForm configured={false} preview />);
+    fireEvent.change(screen.getByLabelText(/^Email address/), {
+      target: { value: 'student@example.test' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send Reset Link' }));
+    await screen.findByRole('heading', { name: 'Check Your Inbox — Preview' });
+    expect(screen.getByText(/No password reset email was sent/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Preview New Password Form' })).toHaveAttribute(
+      'href',
+      '/reset-password',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Change email address' }));
+    await screen.findByRole('heading', { name: 'Forgot your password?' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('previews verification resends and cooldowns without accepting a verified flag', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<VerificationCard configured={false} preview verified email="student@example.test" />);
+    expect(screen.getByRole('heading', { name: 'Verify Your Email Address' })).toBeInTheDocument();
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Resend Verification Email' })),
+    );
+    expect(screen.getByRole('button', { name: /Resend available in 60s/ })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('No verification email was sent');
+    act(() => vi.advanceTimersByTime(60000));
+    expect(screen.getByRole('button', { name: 'Resend Verification Email' })).toBeEnabled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('validates a reset preview without updating an account password', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<ResetPasswordForm configured={false} validLink preview />);
+    fireEvent.change(screen.getByLabelText(/^New password/), {
+      target: { value: 'FixtureStrong1!' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Confirm new password/), {
+      target: { value: 'Different1!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
+    await screen.findByText('Your passwords do not match.');
+    fireEvent.change(screen.getByLabelText(/^Confirm new password/), {
+      target: { value: 'FixtureStrong1!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
+    await screen.findByRole('heading', { name: 'Password Reset Preview Complete.' });
+    expect(screen.getByRole('status')).toHaveTextContent('No account password has been changed');
+    expect(screen.queryByLabelText(/^New password/)).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it('validates recovery email and shows neutral success only after an accepted request', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       Response.json({

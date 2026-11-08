@@ -20,6 +20,8 @@ import { RegistrationProgress } from './registration-progress';
 import { AuthNotice, SubmitButton } from './form-controls';
 import { VerificationCard } from './verification-card';
 import { accountRequest, AccountRequestError } from '../services/account';
+import { PreviewNotice } from '@/components/preview-notice';
+import { useAuthPreview } from './auth-preview-provider';
 import s from './auth.module.css';
 
 const steps = [
@@ -82,11 +84,14 @@ export function RegisterForm({
   configured,
   pendingEmail,
   cooldown = 0,
+  preview = false,
 }: {
   configured: boolean;
   pendingEmail?: string;
   cooldown?: number;
+  preview?: boolean;
 }) {
+  const authPreview = useAuthPreview();
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -148,11 +153,12 @@ export function RegisterForm({
   }, [retryAt]);
   const finalSubmit = form.handleSubmit(
     async (data) => {
-      if (!configured) return;
-      const response = await accountRequest('register', data);
+      if (!configured && !preview) return;
+      const response = preview ? null : await accountRequest('register', data);
+      if (preview) authPreview?.setVerificationEmail(data.email.trim().toLowerCase());
       setComplete({
         email: data.email.trim().toLowerCase(),
-        cooldown: response.retryAfterSeconds ?? 60,
+        cooldown: response?.retryAfterSeconds ?? 60,
       });
       // Passwords are never persisted and are removed from the form immediately after acceptance.
       form.resetField('password', { defaultValue: '' });
@@ -171,6 +177,7 @@ export function RegisterForm({
     return (
       <VerificationCard
         configured={configured}
+        preview={preview}
         email={complete.email}
         cooldown={complete.cooldown}
         registrationComplete
@@ -190,7 +197,8 @@ export function RegisterForm({
       </span>
       <h1>Create your account</h1>
       <p className={s.intro}>Start your EduPilot AI journey. It only takes a few minutes.</p>
-      {!configured && (
+      {preview && <PreviewNotice workspaceLink />}
+      {!configured && !preview && (
         <AuthNotice>
           Account creation will be available once authentication and secure email flows are
           configured. You can explore the registration steps now.
@@ -275,11 +283,13 @@ export function RegisterForm({
             <SubmitButton
               fullWidth={false}
               busy={busy}
-              disabled={step === 3 && (!configured || retryAt > 0)}
+              disabled={step === 3 && ((!configured && !preview) || retryAt > 0)}
             >
               {busy
                 ? step === 3
-                  ? 'Creating your account…'
+                  ? preview
+                    ? 'Completing preview…'
+                    : 'Creating your account…'
                   : 'Checking details…'
                 : step === 3
                   ? 'Create My Account'

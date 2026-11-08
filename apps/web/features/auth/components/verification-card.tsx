@@ -9,6 +9,8 @@ import { Mail, MailCheck, CheckCircle2, ShieldCheck, ArrowRight } from 'lucide-r
 import { AuthNotice, EmailInput, SubmitButton } from './form-controls';
 import { useCooldown } from '../hooks/use-cooldown';
 import { accountRequest, AccountRequestError } from '../services/account';
+import { PreviewNotice } from '@/components/preview-notice';
+import { useAuthPreview } from './auth-preview-provider';
 import s from './auth.module.css';
 
 export function VerificationCard({
@@ -19,6 +21,7 @@ export function VerificationCard({
   invalidLink = false,
   registrationComplete = false,
   onChangeEmail,
+  preview = false,
 }: {
   configured: boolean;
   email?: string;
@@ -27,11 +30,15 @@ export function VerificationCard({
   invalidLink?: boolean;
   registrationComplete?: boolean;
   onChangeEmail?: () => void;
+  preview?: boolean;
 }) {
+  const authPreview = useAuthPreview();
   const router = useRouter();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [address, setAddress] = useState(email ?? '');
+  const [address, setAddress] = useState(
+    email ?? (preview ? (authPreview?.verificationEmail ?? 'student@example.test') : ''),
+  );
   const [status, setStatus] = useState<{ error?: string; message?: string }>({});
   const { remaining, startCooldown } = useCooldown(cooldown);
   const form = useForm<{ email: string }>({
@@ -40,11 +47,17 @@ export function VerificationCard({
     defaultValues: { email: '' },
   });
   const resend = async (targetEmail: string) => {
-    if (lock.current || remaining || !configured) return;
+    if (lock.current || remaining || (!configured && !preview)) return;
     lock.current = true;
     setBusy(true);
     setStatus({});
     try {
+      if (preview) {
+        setAddress(targetEmail.trim().toLowerCase());
+        startCooldown(60);
+        setStatus({ message: 'Resend interaction previewed. No verification email was sent.' });
+        return;
+      }
       const result = await accountRequest('resend-verification', { email: targetEmail });
       setAddress(targetEmail.trim().toLowerCase());
       startCooldown(result.retryAfterSeconds ?? 60);
@@ -67,11 +80,11 @@ export function VerificationCard({
     setBusy(true);
     setStatus({});
     try {
-      await accountRequest('clear-verification', {});
+      if (!preview) await accountRequest('clear-verification', {});
       if (onChangeEmail) onChangeEmail();
       else {
         router.replace('/register');
-        router.refresh();
+        if (!preview) router.refresh();
       }
     } catch (error) {
       setStatus({
@@ -82,7 +95,7 @@ export function VerificationCard({
       setBusy(false);
     }
   };
-  if (verified)
+  if (verified && !preview)
     return (
       <div className={s.state}>
         <div className={s.stateIcon}>
@@ -113,16 +126,20 @@ export function VerificationCard({
       </div>
       {registrationComplete && (
         <span className={s.badge} role="status">
-          <CheckCircle2 size={13} aria-hidden="true" /> Registration received
+          <CheckCircle2 size={13} aria-hidden="true" />{' '}
+          {preview ? 'Registration preview complete' : 'Registration received'}
         </span>
       )}
       <h1>Verify Your Email Address</h1>
       <p className={s.intro}>
-        {address
-          ? 'Check your inbox for a verification link to activate your EduPilot AI account. Your email still needs to be confirmed.'
-          : 'Enter the email address you used to register and request a fresh verification link.'}
+        {preview
+          ? 'This is the email verification screen preview. No account has been created, no email has been sent and no address has been verified.'
+          : address
+            ? 'Check your inbox for a verification link to activate your EduPilot AI account. Your email still needs to be confirmed.'
+            : 'Enter the email address you used to register and request a fresh verification link.'}
       </p>
-      {!configured && (
+      {preview && <PreviewNotice />}
+      {!configured && !preview && (
         <AuthNotice>
           Email verification requests will be available once authentication and secure email flows
           are configured.
@@ -151,7 +168,7 @@ export function VerificationCard({
             error={form.formState.errors.email?.message}
             disabled={busy}
           />
-          <SubmitButton busy={busy} disabled={!configured || remaining > 0}>
+          <SubmitButton busy={busy} disabled={(!configured && !preview) || remaining > 0}>
             Request Verification Email
           </SubmitButton>
         </form>
@@ -162,6 +179,11 @@ export function VerificationCard({
         <strong>Can’t find the email?</strong>Check your spam or junk folder.
       </p>
       <div className={s.stateActions}>
+        {preview && (
+          <Link className={[s.primary, s.fullWidth].join(' ')} href="/dashboard">
+            Open Preview Dashboard <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        )}
         {registrationComplete && (
           <Link className={[s.primary, s.fullWidth].join(' ')} href="/verify-email">
             Go to Email Verification <ArrowRight size={17} aria-hidden="true" />
@@ -171,7 +193,7 @@ export function VerificationCard({
           <button
             type="button"
             className={s.secondary}
-            disabled={!configured || busy || remaining > 0}
+            disabled={(!configured && !preview) || busy || remaining > 0}
             onClick={() => {
               void resend(address);
             }}
@@ -191,7 +213,7 @@ export function VerificationCard({
         <button
           type="button"
           className={s.linkButton}
-          disabled={!configured || busy}
+          disabled={(!configured && !preview) || busy}
           onClick={() => {
             void changeEmail();
           }}

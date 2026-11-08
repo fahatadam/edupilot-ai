@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
@@ -17,8 +17,11 @@ import {
   LogOut,
   ChevronDown,
   ArrowUpRight,
+  RotateCcw,
 } from 'lucide-react';
 import { Brand } from './brand';
+import { PreviewNotice } from './preview-notice';
+import { useWorkspace } from '@/hooks/use-api';
 import {
   Button,
   Input,
@@ -77,6 +80,10 @@ function Navigation({ close }: { close?: () => void }) {
   );
 }
 export function AppShell({ children, name }: { children: React.ReactNode; name: string }) {
+  const { api, previewApi, resetPreview } = useWorkspace();
+  const profile = useQuery({ queryKey: ['profile'], queryFn: api.profile, enabled: !!previewApi });
+  const displayName =
+    previewApi && profile.data ? (profile.data.full_name.split(' ')[0] ?? name) : name;
   const [open, setOpen] = useState(false),
     [search, setSearch] = useState(''),
     [error, setError] = useState('');
@@ -86,6 +93,11 @@ export function AppShell({ children, name }: { children: React.ReactNode; name: 
     item.label.toLowerCase().includes(search.toLowerCase()),
   );
   async function logout() {
+    if (previewApi) {
+      resetPreview();
+      router.push('/login');
+      return;
+    }
     try {
       const res = await fetch('/api/auth/logout', {
         method: 'POST',
@@ -183,8 +195,8 @@ export function AppShell({ children, name }: { children: React.ReactNode; name: 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="profile-trigger">
-                  <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
-                  <span>{name}</span>
+                  <span className="avatar">{displayName.slice(0, 1).toUpperCase()}</span>
+                  <span>{displayName}</span>
                   <ChevronDown size={14} />
                 </Button>
               </DropdownMenuTrigger>
@@ -197,18 +209,29 @@ export function AppShell({ children, name }: { children: React.ReactNode; name: 
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void logout()}>
                   <LogOut size={16} />
-                  Sign out
+                  {previewApi ? 'Leave preview' : 'Sign out'}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </header>
         <main id="main" className="app-main">
+          {previewApi && (
+            <PreviewNotice>
+              <Button variant="ghost" size="small" onClick={resetPreview}>
+                <RotateCcw size={14} aria-hidden="true" />
+                Reset preview
+              </Button>
+            </PreviewNotice>
+          )}
           {error && <Alert variant="error">{error}</Alert>}
           {children}
         </main>
         <footer className="app-footer">
-          Your learning journey is private. <Link href="/settings">Privacy & account</Link>
+          {previewApi
+            ? 'Preview workspace · changes are stored only in memory.'
+            : 'Your learning journey is private.'}{' '}
+          <Link href="/settings">Privacy & account</Link>
         </footer>
       </div>
     </div>

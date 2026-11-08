@@ -1,5 +1,7 @@
 # Security guidelines
 
+The default frontend preview uses fictional data and ephemeral local state. It creates no sessions, accounts, verified emails, recovery grants or AI replies. Auth/backend gateways and callback exchanges stop before contacting services even if credentials exist. Preview bypasses only the rendering gate for local examples; `NEXT_PUBLIC_APP_MODE=connected` restores all real session/verification checks described below. The mode is fixed at build time and must be rebuilt when changed. See [frontend preview](../design/frontend-preview.md).
+
 ## Identity and permissions
 
 Supabase Auth owns passwords, recovery and email verification. Next.js stores sessions in HttpOnly cookies with SameSite=Lax and Secure in production. Session refresh occurs server-side. Mutating session/gateway requests require a matching Origin. Callback destinations reject backslashes and control characters before parsing and must resolve to the local origin. Authentication and gateway errors use structured correlation IDs and `Cache-Control: no-store`; provider exceptions are sanitized.

@@ -1,18 +1,30 @@
 'use client';
 import { useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { GraduationCap, Search } from 'lucide-react';
 import { Card, Input, Select, Button, EmptyState, Alert, Badge } from '@edupilot/ui';
 import { PageHeading } from '@/components/page-heading';
 import { LoadingState, ErrorState } from '@/components/query-state';
-import { useApi } from '@/hooks/use-api';
+import { useWorkspace } from '@/hooks/use-api';
 export function Academy() {
-  const api = useApi();
+  const { api, previewApi } = useWorkspace();
+  const client = useQueryClient();
   const [search, setSearch] = useState(''),
     [level, setLevel] = useState('all'),
     [page, setPage] = useState(1);
   const q = useQuery({ queryKey: ['courses'], queryFn: api.courses });
-  const enroll = useMutation({ mutationFn: api.enroll });
+  const selected = useQuery({
+    queryKey: ['preview-enrollments'],
+    queryFn: () => previewApi?.enrollments() ?? Promise.resolve([]),
+    enabled: !!previewApi,
+  });
+  const enroll = useMutation({
+    mutationFn: api.enroll,
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['dashboard'] });
+      if (previewApi) await client.invalidateQueries({ queryKey: ['preview-enrollments'] });
+    },
+  });
   if (q.isPending) return <LoadingState />;
   if (q.isError) return <ErrorState error={q.error} retry={() => void q.refetch()} />;
   const filtered = q.data.filter(
@@ -26,7 +38,11 @@ export function Academy() {
       <PageHeading
         eyebrow="SKILLS THAT OPEN DOORS"
         title="Learning Academy."
-        description="Build practical skills, one lesson and one project at a time."
+        description={
+          previewApi
+            ? 'Explore fictional course examples. Try search, filters and local course selection.'
+            : 'Build practical skills, one lesson and one project at a time.'
+        }
       />
       <div className="filter-bar">
         <Search size={18} />
@@ -55,7 +71,11 @@ export function Academy() {
       </div>
       {enroll.isError && <Alert variant="error">{enroll.error.message}</Alert>}
       {enroll.isSuccess && (
-        <Alert variant="success">You’re enrolled. Lesson delivery is coming soon.</Alert>
+        <Alert variant="success">
+          {previewApi
+            ? 'Course selected in this preview only. No enrolment has been created.'
+            : 'You’re enrolled. Lesson delivery is coming soon.'}
+        </Alert>
       )}
       {!filtered.length ? (
         <EmptyState
@@ -78,8 +98,17 @@ export function Academy() {
               <Badge>{c.skill_level}</Badge>
               <h3>{c.title}</h3>
               <p>{c.description}</p>
-              <Button disabled={enroll.isPending} onClick={() => enroll.mutate(c.id)}>
-                {enroll.isPending ? 'Enrolling…' : 'Enrol in course'}
+              <Button
+                disabled={enroll.isPending || !!selected.data?.includes(c.id)}
+                onClick={() => enroll.mutate(c.id)}
+              >
+                {selected.data?.includes(c.id)
+                  ? 'Selected in preview'
+                  : enroll.isPending
+                    ? previewApi
+                      ? 'Selecting…'
+                      : 'Enrolling…'
+                    : 'Enrol in course'}
               </Button>
             </Card>
           ))}
@@ -99,7 +128,9 @@ export function Academy() {
         </div>
       )}
       <p className="fine-print">
-        Course enrolment is available. Lessons, quizzes and progress tracking are coming soon.
+        {previewApi
+          ? 'Example course catalogue for design review. Lessons, quizzes and progress tracking are coming soon.'
+          : 'Course enrolment is available. Lessons, quizzes and progress tracking are coming soon.'}
       </p>
     </>
   );

@@ -1,0 +1,56 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  margin: 0 0 24px;
+  border: 1px solid #d9e7fc;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #edf4ff, #f2fbfd);
+  color: #234879;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.notice > svg {
+  margin-top: 3px;
+  flex-shrink: 0;
+  color: #2864dc;
+}
+.notice > div {
+  min-width: 0;
+}
+.notice strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+.notice p {
+  margin: 2px 0 0;
+  color: #536a87;
+  font-size: 11px;
+}
+.notice a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  color: #2358c0;
+  font-weight: 600;
+}
+.notice .actions {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+@media (max-width: 580px) {
+  .notice {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+  }
+  .notice > div:not(.actions) {
+    flex: 1;
+  }
+  .notice .actions {
+    margin-left: 26px;
+    width: calc(100% - 26px);
+  }
+}

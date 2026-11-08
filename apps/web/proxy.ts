@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_PREFERENCE_COOKIE, writeSessionCookies } from '@/lib/supabase/session-cookies';
+import { frontendPreview } from '@/lib/app-mode';
 const paths = [
   '/dashboard',
   '/onboarding',
@@ -13,6 +14,7 @@ const paths = [
   '/modules',
 ];
 export async function proxy(request: NextRequest) {
+  if (frontendPreview()) return NextResponse.next();
   const protectedRoute = paths.some(
     (p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(p + '/'),
   );

@@ -6,9 +6,11 @@ test('landing page presents a connected learning journey', async ({ page }) => {
   await expect(page).toHaveURL(/register/);
   await expect(page.getByLabel('First name')).toBeVisible();
 });
-test('unauthenticated students are redirected to login', async ({ page }) => {
+test('the frontend preview dashboard opens without an account', async ({ page }) => {
   await page.goto('/dashboard');
-  await expect(page).toHaveURL(/login/);
+  await expect(page).toHaveURL(/dashboard/);
+  await expect(page.getByRole('note', { name: 'Frontend preview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome, Amina.' })).toBeVisible();
 });
 test('navigation menus reach the platform and close after selection', async ({
   page,

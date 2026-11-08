@@ -4,8 +4,10 @@ test('login keeps authentication honest and account navigation available', async
   await page.goto('/login');
   await expect(page).toHaveTitle('Sign In | EduPilot AI');
   await expect(page.getByRole('heading', { level: 1, name: 'Welcome back.' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeDisabled();
-  await expect(page.getByRole('status')).toContainText('once authentication is configured');
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeEnabled();
+  await expect(page.getByRole('note', { name: 'Frontend preview' })).toContainText(
+    'Fictional example data',
+  );
   await expect(page.getByRole('button', { name: /Google/ })).toHaveCount(0);
   await page.getByRole('link', { name: /Create an account/ }).click();
   await expect(page).toHaveURL(/\/register$/);

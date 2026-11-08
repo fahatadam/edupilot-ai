@@ -41,6 +41,27 @@ function agreements() {
   fireEvent.click(screen.getByRole('checkbox', { name: 'I have read the Privacy Policy' }));
 }
 describe('Four-step student registration', () => {
+  it('completes the frontend preview, enforces agreements and clears credentials without service calls', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    render(<RegisterForm configured={false} preview />);
+    await personalStep();
+    await academicStep(true);
+    await preferencesStep();
+    fireEvent.click(screen.getByRole('button', { name: 'Create My Account' }));
+    await screen.findByText('Read and accept the Terms of Service.');
+    agreements();
+    fireEvent.click(screen.getByRole('button', { name: 'Create My Account' }));
+    await screen.findByText('Registration preview complete');
+    expect(screen.getByText(/No account has been created/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Resend available in/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Change email address' }));
+    await screen.findByRole('heading', { name: 'Personal information' });
+    expect(screen.getByLabelText(/^First name/)).toHaveValue('Amina');
+    expect(screen.getByLabelText(/^Password\b/, { selector: 'input' })).toHaveValue('');
+    expect(screen.getByLabelText(/^Confirm password/)).toHaveValue('');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it('allows exploration while keeping unconfigured account creation honest', async () => {
     render(<RegisterForm configured={false} />);
     expect(screen.getByRole('status')).toHaveTextContent('once authentication');

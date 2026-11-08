@@ -19,6 +19,7 @@ export default defineConfig({
         resolve: { alias: { '@': path.resolve('apps/web') } },
         test: {
           name: 'gateway',
+          env: { NEXT_PUBLIC_APP_MODE: 'connected' },
           environment: 'node',
           include: ['apps/web/tests/**/*.test.ts'],
         },
@@ -27,6 +28,7 @@ export default defineConfig({
         resolve: { alias: { '@': path.resolve('apps/web') } },
         test: {
           name: 'web',
+          env: { NEXT_PUBLIC_APP_MODE: 'connected' },
           environment: 'jsdom',
           include: ['apps/web/tests/**/*.test.tsx'],
           setupFiles: ['apps/web/tests/setup.ts'],

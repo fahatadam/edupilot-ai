@@ -6,10 +6,10 @@ import type { AgentId } from '@edupilot/types';
 import { Button, Textarea, Card, Alert, Badge, EmptyState } from '@edupilot/ui';
 import { PageHeading } from '@/components/page-heading';
 import { LoadingState, ErrorState } from '@/components/query-state';
-import { useApi } from '@/hooks/use-api';
+import { useWorkspace } from '@/hooks/use-api';
 export function Conversation({ agent }: { agent: AgentId }) {
-  const api = useApi(),
-    client = useQueryClient();
+  const { api, previewApi } = useWorkspace();
+  const client = useQueryClient();
   const [active, setActive] = useState<string>(),
     [draft, setDraft] = useState('');
   const tutor = agent === 'edututor';
@@ -23,7 +23,12 @@ export function Conversation({ agent }: { agent: AgentId }) {
     enabled: !!active,
   });
   const send = useMutation({
-    mutationFn: () => api.ask({ agent, message: draft, conversationId: active }),
+    mutationFn: () =>
+      (previewApi ? previewApi.saveMessage : api.ask)({
+        agent,
+        message: draft,
+        conversationId: active,
+      }),
     onSuccess: async (response) => {
       setDraft('');
       setActive(response.conversationId);
@@ -46,9 +51,15 @@ export function Conversation({ agent }: { agent: AgentId }) {
       >
         <Badge>
           <ShieldCheck size={13} />
-          Private conversation
+          {previewApi ? 'Local conversation preview' : 'Private conversation'}
         </Badge>
       </PageHeading>
+      {previewApi && (
+        <Alert>
+          Try the conversation layout and composer. Messages stay in this preview; AI responses are
+          disconnected.
+        </Alert>
+      )}
       <div className="conversation-layout">
         <Card className="thread-list">
           <Button
@@ -97,9 +108,11 @@ export function Conversation({ agent }: { agent: AgentId }) {
                     : 'What would you like to work towards?'}
                 </h2>
                 <p>
-                  {tutor
-                    ? 'Bring a concept or a question. We’ll take it one step at a time.'
-                    : 'Tell your Mentor about your interests, studies or career goals.'}
+                  {previewApi
+                    ? 'Choose a suggested question or write a message to explore the interface.'
+                    : tutor
+                      ? 'Bring a concept or a question. We’ll take it one step at a time.'
+                      : 'Tell your Mentor about your interests, studies or career goals.'}
                 </p>
                 <div className="suggestion-grid">
                   {(tutor
@@ -131,11 +144,14 @@ export function Conversation({ agent }: { agent: AgentId }) {
             )}
             {send.isPending && (
               <p role="status" className="muted">
-                Preparing your response…
+                {previewApi ? 'Adding your preview message…' : 'Preparing your response…'}
               </p>
             )}
           </div>
           {send.isError && <Alert variant="error">{send.error.message}</Alert>}
+          {previewApi && send.isSuccess && (
+            <Alert>Message added to this preview only. No AI response is generated.</Alert>
+          )}
           <form
             className="chat-composer"
             onSubmit={(e) => {
@@ -171,8 +187,9 @@ export function Conversation({ agent }: { agent: AgentId }) {
             </div>
           </form>
           <p className="chat-disclaimer">
-            AI can make mistakes. Verify important information. Document retrieval, generated
-            quizzes and roadmap tools are coming soon.
+            {previewApi
+              ? 'AI responses, document retrieval, generated quizzes and roadmap tools are unavailable in this frontend preview.'
+              : 'AI can make mistakes. Verify important information. Document retrieval, generated quizzes and roadmap tools are coming soon.'}
           </p>
         </Card>
       </div>

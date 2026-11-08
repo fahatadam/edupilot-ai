@@ -11,6 +11,7 @@ import { ArrowRight, LoaderCircle, AlertCircle, CheckCircle2, LockKeyhole } from
 import { Button } from '@edupilot/ui';
 import { EmailInput, PasswordInput, RememberMe } from './login-inputs';
 import { signIn, type LoginInput } from '../services/login';
+import { PreviewNotice } from '@/components/preview-notice';
 import s from './login.module.css';
 
 const formSchema = loginRequestSchema.extend({
@@ -18,7 +19,15 @@ const formSchema = loginRequestSchema.extend({
   password: z.string().min(1, 'Enter your password.'),
 });
 
-export function LoginForm({ configured, notice }: { configured: boolean; notice?: string }) {
+export function LoginForm({
+  configured,
+  notice,
+  preview = false,
+}: {
+  configured: boolean;
+  notice?: string;
+  preview?: boolean;
+}) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const submission = useRef(false);
@@ -26,6 +35,7 @@ export function LoginForm({ configured, notice }: { configured: boolean; notice?
   const {
     register,
     handleSubmit,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(formSchema),
@@ -34,9 +44,15 @@ export function LoginForm({ configured, notice }: { configured: boolean; notice?
   });
   const disabled = isSubmitting || !!status.message;
   const submit = handleSubmit(async (data) => {
-    if (!configured) return;
+    if (!configured && !preview) return;
     setStatus({});
     try {
+      if (preview) {
+        resetField('password', { defaultValue: '' });
+        setStatus({ message: 'Opening the example workspace…' });
+        router.replace('/dashboard');
+        return;
+      }
       const body = await signIn(data);
       if ('error' in body) setStatus({ error: body.error.message });
       else if (body.redirect === '/dashboard') {
@@ -57,7 +73,8 @@ export function LoginForm({ configured, notice }: { configured: boolean; notice?
         Welcome back<span>.</span>
       </h1>
       <p className={s.formIntro}>Sign in to continue your EduPilot AI journey.</p>
-      {!configured && (
+      {preview && <PreviewNotice workspaceLink />}
+      {!configured && !preview && (
         <div className={s.setupNotice} role="status">
           <AlertCircle size={17} aria-hidden="true" />
           <span>Account access will be available once authentication is configured.</span>
@@ -112,8 +129,18 @@ export function LoginForm({ configured, notice }: { configured: boolean; notice?
             </motion.div>
           )}
         </AnimatePresence>
-        <Button type="submit" className={s.submit} disabled={!configured || disabled}>
-          <span>{isSubmitting ? 'Signing in…' : status.message ? 'Signed in' : 'Sign In'}</span>
+        <Button type="submit" className={s.submit} disabled={(!configured && !preview) || disabled}>
+          <span>
+            {isSubmitting
+              ? preview
+                ? 'Opening preview…'
+                : 'Signing in…'
+              : status.message
+                ? preview
+                  ? 'Opening preview'
+                  : 'Signed in'
+                : 'Sign In'}
+          </span>
           {isSubmitting ? (
             <LoaderCircle className={s.spinner} size={18} aria-hidden="true" />
           ) : (
@@ -122,7 +149,10 @@ export function LoginForm({ configured, notice }: { configured: boolean; notice?
         </Button>
       </form>
       <p className={s.secureNote}>
-        <LockKeyhole size={12} aria-hidden="true" /> Secure sign-in. Your information stays private.
+        <LockKeyhole size={12} aria-hidden="true" />{' '}
+        {preview
+          ? 'Preview only. No account or sign-in session is created.'
+          : 'Secure sign-in. Your information stays private.'}
       </p>
       <div className={s.registerLink}>
         <span>Don’t have an account?</span>

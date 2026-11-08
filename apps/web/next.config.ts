@@ -1,6 +1,11 @@
 import type { NextConfig } from 'next';
 import path from 'node:path';
 const config: NextConfig = {
+  // Pin one public mode in both server and browser bundles, including when no env file exists.
+  env: {
+    NEXT_PUBLIC_APP_MODE:
+      process.env.NEXT_PUBLIC_APP_MODE === 'connected' ? 'connected' : 'preview',
+  },
   logging: false,
   output: 'standalone',
   outputFileTracingRoot: path.resolve(process.cwd(), '../..'),

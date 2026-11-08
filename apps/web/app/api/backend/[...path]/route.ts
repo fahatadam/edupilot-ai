@@ -2,6 +2,7 @@ import { apiFailure } from '@/lib/http-response';
 import { readJsonBody, RequestBodyError } from '@/lib/request-body';
 import { serverAuth, authConfigured } from '@/lib/supabase/server';
 import { sameOrigin } from '@/lib/security';
+import { frontendPreview } from '@/lib/app-mode';
 const allowed =
   /^v1\/(students\/me(?:\/onboarding|\/dashboard)?|catalogue|academy\/courses(?:\/[0-9a-f-]+\/enroll)?|portfolio(?:\/[0-9a-f-]+)?|ai\/(messages|conversations(?:\/[0-9a-f-]+\/messages)?))$/;
 async function forward(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
@@ -10,6 +11,12 @@ async function forward(request: Request, { params }: { params: Promise<{ path: s
     apiFailure(status, code, message, requestId);
   if (request.method !== 'GET' && !sameOrigin(request))
     return fail(403, 'FORBIDDEN', 'Request origin is not permitted.');
+  if (frontendPreview())
+    return fail(
+      503,
+      'FRONTEND_PREVIEW',
+      'Backend services are disconnected in the frontend preview.',
+    );
   const path = (await params).path.join('/');
   if (!allowed.test(path)) return fail(404, 'NOT_FOUND', 'Endpoint not found.');
   if (!authConfigured())

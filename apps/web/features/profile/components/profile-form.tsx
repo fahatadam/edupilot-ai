@@ -10,7 +10,9 @@ import { Card, Button, Input, Label, Select, Textarea, Alert } from '@edupilot/u
 import { PageHeading } from '@/components/page-heading';
 import { LoadingState, ErrorState } from '@/components/query-state';
 import { useApi } from '@/hooks/use-api';
+import { frontendPreview } from '@/lib/app-mode';
 export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
+  const preview = frontendPreview();
   const api = useApi(),
     client = useQueryClient(),
     router = useRouter();
@@ -50,7 +52,11 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
       await api.saveProfile(data, onboarding);
       await client.invalidateQueries({ queryKey: ['profile'] });
       await client.invalidateQueries({ queryKey: ['dashboard'] });
-      setStatus({ success: 'Your profile has been saved.' });
+      setStatus({
+        success: preview
+          ? 'Profile updated in this preview only. Changes reset on reload.'
+          : 'Your profile has been saved.',
+      });
       if (onboarding) router.push('/dashboard');
     } catch (error) {
       setStatus({ error: error instanceof Error ? error.message : 'Unable to save your profile.' });
@@ -72,7 +78,11 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
       <PageHeading
         eyebrow={onboarding ? 'LET’S GET TO KNOW YOU' : 'YOUR ACADEMIC IDENTITY'}
         title={onboarding ? 'Make yourself at home.' : 'My profile.'}
-        description="Your details help connect your studies with your goals. These records are private."
+        description={
+          preview
+            ? 'Explore an example student profile. Edits stay in memory for this preview.'
+            : 'Your details help connect your studies with your goals. These records are private.'
+        }
       />
       <Card className="form-card">
         <form onSubmit={submit} noValidate>

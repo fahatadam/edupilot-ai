@@ -2,8 +2,12 @@ import 'server-only';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { SESSION_PREFERENCE_COOKIE, writeSessionCookies } from './session-cookies';
+import { frontendPreview } from '../app-mode';
 export function authConfigured() {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  return (
+    !frontendPreview() &&
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  );
 }
 export async function serverAuth(preference?: { rememberMe: boolean }) {
   if (!authConfigured()) throw new Error('Authentication is not configured.');

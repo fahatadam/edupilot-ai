@@ -6,7 +6,9 @@ import { Card, Button, Badge, Progress } from '@edupilot/ui';
 import { PageHeading } from '@/components/page-heading';
 import { LoadingState, ErrorState } from '@/components/query-state';
 import { useApi } from '@/hooks/use-api';
+import { frontendPreview } from '@/lib/app-mode';
 export function Dashboard() {
+  const preview = frontendPreview();
   const api = useApi();
   const q = useQuery({ queryKey: ['dashboard'], queryFn: api.dashboard });
   if (q.isPending) return <LoadingState />;
@@ -19,7 +21,7 @@ export function Dashboard() {
         title={'Welcome, ' + d.profile.full_name.split(' ')[0] + '.'}
         description="Small steps today. More possibilities tomorrow."
       >
-        <Badge>Student workspace</Badge>
+        <Badge>{preview ? 'Example student workspace' : 'Student workspace'}</Badge>
       </PageHeading>
       {!d.profile.onboarding_completed && (
         <Card className="onboarding-banner">
@@ -34,15 +36,23 @@ export function Dashboard() {
       )}
       <div className="stats-grid">
         {[
-          { label: 'Courses enrolled', value: d.enrolledCourses, icon: GraduationCap },
+          {
+            label: preview ? 'Courses selected' : 'Courses enrolled',
+            value: d.enrolledCourses,
+            icon: GraduationCap,
+          },
           { label: 'Portfolio projects', value: d.portfolioItems, icon: FolderOpen },
-          { label: 'AI conversations', value: d.conversations, icon: BookOpen },
+          {
+            label: preview ? 'Conversation previews' : 'AI conversations',
+            value: d.conversations,
+            icon: BookOpen,
+          },
         ].map(({ label, value, icon: Icon }) => (
           <Card className="stat-card" key={label}>
             <Icon size={21} />
             <span>{label}</span>
             <strong>{value}</strong>
-            <small>Your activity, at a glance</small>
+            <small>{preview ? 'Example workspace counts' : 'Your activity, at a glance'}</small>
           </Card>
         ))}
       </div>

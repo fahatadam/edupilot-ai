@@ -8,16 +8,19 @@ import { Mail, MailCheck, LockKeyhole } from 'lucide-react';
 import { EmailInput, AuthNotice, SubmitButton } from './form-controls';
 import { accountRequest, AccountRequestError } from '../services/account';
 import { useCooldown } from '../hooks/use-cooldown';
+import { PreviewNotice } from '@/components/preview-notice';
 import s from './auth.module.css';
 
 export function ForgotPasswordForm({
   configured,
   pendingEmail,
   cooldown = 0,
+  preview = false,
 }: {
   configured: boolean;
   pendingEmail?: string;
   cooldown?: number;
+  preview?: boolean;
 }) {
   const [requestedEmail, setRequestedEmail] = useState(pendingEmail ?? '');
   const [busy, setBusy] = useState(false);
@@ -30,11 +33,17 @@ export function ForgotPasswordForm({
     defaultValues: { email: pendingEmail ?? '' },
   });
   const send = async (email: string) => {
-    if (lock.current || remaining || !configured) return;
+    if (lock.current || remaining || (!configured && !preview)) return;
     lock.current = true;
     setBusy(true);
     setStatus({});
     try {
+      if (preview) {
+        setRequestedEmail(email.trim().toLowerCase());
+        startCooldown(60);
+        setStatus({ message: 'Recovery screen previewed. No password reset email was sent.' });
+        return;
+      }
       const response = await accountRequest('forgot-password', { email });
       setRequestedEmail(email.trim().toLowerCase());
       startCooldown(response.retryAfterSeconds ?? 60);
@@ -56,7 +65,7 @@ export function ForgotPasswordForm({
     setBusy(true);
     setStatus({});
     try {
-      await accountRequest('clear-recovery', {});
+      if (!preview) await accountRequest('clear-recovery', {});
       setRequestedEmail('');
       startCooldown(0);
     } catch (error) {
@@ -77,10 +86,11 @@ export function ForgotPasswordForm({
         <span className={s.eyebrow}>
           <i /> YOUR WAY BACK STARTS HERE
         </span>
-        <h1>Check Your Inbox</h1>
+        <h1>{preview ? 'Check Your Inbox — Preview' : 'Check Your Inbox'}</h1>
         <p className={s.intro}>
-          If an account exists for this email address, you’ll receive instructions to reset your
-          password.
+          {preview
+            ? 'This is how password recovery will look. No email has been sent. You can continue to preview the new password form.'
+            : 'If an account exists for this email address, you’ll receive instructions to reset your password.'}
         </p>
         <div className={s.emailDisplay}>
           <Mail size={17} aria-hidden="true" />
@@ -89,15 +99,21 @@ export function ForgotPasswordForm({
         {status.error && <AuthNotice variant="error">{status.error}</AuthNotice>}
         {status.message && (
           <AuthNotice variant="success">
-            Your request was accepted. Follow the instructions in your email if your account is
-            eligible for recovery.
+            {preview
+              ? status.message
+              : 'Your request was accepted. Follow the instructions in your email if your account is eligible for recovery.'}
           </AuthNotice>
         )}
         <div className={s.stateActions}>
+          {preview && (
+            <Link className={[s.primary, s.fullWidth].join(' ')} href="/reset-password">
+              Preview New Password Form
+            </Link>
+          )}
           <button
             type="button"
             className={s.secondary}
-            disabled={!configured || busy || remaining > 0}
+            disabled={(!configured && !preview) || busy || remaining > 0}
             onClick={() => {
               void send(requestedEmail);
             }}
@@ -116,7 +132,7 @@ export function ForgotPasswordForm({
           <button
             type="button"
             className={s.linkButton}
-            disabled={!configured || busy}
+            disabled={(!configured && !preview) || busy}
             onClick={() => {
               void changeEmail();
             }}
@@ -145,7 +161,8 @@ export function ForgotPasswordForm({
         Enter the email address associated with your EduPilot AI account. We’ll send you
         instructions to reset your password.
       </p>
-      {!configured && (
+      {preview && <PreviewNotice workspaceLink />}
+      {!configured && !preview && (
         <AuthNotice>
           Password recovery will be available once authentication and secure email flows are
           configured.
@@ -160,7 +177,7 @@ export function ForgotPasswordForm({
           placeholder="Enter your registered email address"
         />
         {status.error && <AuthNotice variant="error">{status.error}</AuthNotice>}
-        <SubmitButton busy={busy} disabled={!configured || remaining > 0}>
+        <SubmitButton busy={busy} disabled={(!configured && !preview) || remaining > 0}>
           {busy ? 'Sending request…' : remaining ? `Try again in ${remaining}s` : 'Send Reset Link'}
         </SubmitButton>
       </form>

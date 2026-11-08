@@ -3,7 +3,7 @@ async function personal(page: Page) {
   await page.getByLabel(/^First name/).fill('Amina');
   await page.getByLabel(/^Last name/).fill('Yusuf');
   await page.getByLabel(/^Phone number/).fill('+2348012345678');
-  await page.getByLabel(/^Email address/).fill('student@example.test');
+  await page.getByLabel(/^Email address/).fill('amina.yusuf@example.test');
   await page.getByLabel(/^Password\s*\*?$/).fill('FixtureStrong1!');
   await page.getByLabel(/^Confirm password/).fill('FixtureStrong1!');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -41,7 +41,7 @@ test('all registration steps preserve custom academic data and selected preferen
   await expect(page.getByRole('heading', { name: 'Your account, your preferences' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Decide later' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: /optional product updates/ })).not.toBeChecked();
-  await expect(page.getByRole('button', { name: 'Create My Account' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Create My Account' })).toBeEnabled();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(
     page.getByRole('checkbox', { name: 'Artificial Intelligence', exact: true }),
@@ -78,6 +78,10 @@ test('registration validation and keyboard password controls are accessible', as
 test('optional interests can be skipped and policies remain available by keyboard', async ({
   page,
 }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(request.url());
+  });
   await page.goto('/register');
   await personal(page);
   await academic(page);
@@ -92,12 +96,23 @@ test('optional interests can be skipped and policies remain available by keyboar
   await page.getByRole('checkbox', { name: 'I agree to the Terms of Service' }).check();
   await page.getByRole('checkbox', { name: 'I have read the Privacy Policy' }).check();
   await expect(page.getByRole('checkbox', { name: /optional product updates/ })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Create My Account' }).click();
+  await expect(page.getByText('Registration preview complete')).toBeVisible();
+  await expect(page.getByText(/No account has been created/)).toBeVisible();
+  await page.getByRole('link', { name: 'Go to Email Verification' }).click();
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await expect(page.getByText('amina.yusuf@example.test', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Resend Verification Email' }).click();
+  await expect(page.getByRole('status')).toContainText('No verification email was sent');
+  await expect(page.getByRole('button', { name: /Resend available in/ })).toBeDisabled();
+  expect(requests).toEqual([]);
 });
 test('verification notices never substitute for confirmed provider state', async ({ page }) => {
   await page.goto('/verify-email?notice=verified');
   await expect(page.getByRole('heading', { name: 'Verify Your Email Address' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your Email Is Verified' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Request Verification Email' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Resend Verification Email' })).toBeEnabled();
+  await expect(page.getByRole('note', { name: 'Frontend preview' })).toBeVisible();
   await page.goto('/verify-email?notice=invalid-link');
   await expect(page.locator('main').getByRole('alert')).toContainText(
     'invalid, expired or already used',
@@ -105,9 +120,7 @@ test('verification notices never substitute for confirmed provider state', async
   await page.getByRole('link', { name: 'Back to login' }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
-test('unconfigured password recovery validates email and does not claim delivery', async ({
-  page,
-}) => {
+test('frontend password recovery validates email and does not claim delivery', async ({ page }) => {
   let requests = 0;
   page.on('request', (request) => {
     if (request.url().includes('/api/auth/forgot-password')) requests++;
@@ -117,14 +130,15 @@ test('unconfigured password recovery validates email and does not claim delivery
   await page.getByLabel(/^Email address/).fill('invalid');
   await page.getByLabel(/^Email address/).blur();
   await expect(page.getByText('Enter a valid email address.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Send Reset Link' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Send Reset Link' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Send Reset Link' }).click();
   expect(requests).toBe(0);
   await expect(page.getByRole('heading', { name: 'Check Your Inbox' })).toHaveCount(0);
 });
 test('missing recovery links provide a safe and usable path to request another', async ({
   page,
 }) => {
-  await page.goto('/reset-password');
+  await page.goto('/reset-password?notice=invalid-link');
   await expect(page.getByRole('heading', { name: 'Let’s get you a new link' })).toBeVisible();
   await expect(page.getByLabel(/^New password/)).toHaveCount(0);
   await page.getByRole('link', { name: 'Request a New Reset Link' }).click();
