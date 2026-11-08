@@ -18,6 +18,8 @@ The HTTP integration fixture is explicitly test-only. It is not used by applicat
 
 Run JavaScript builds/strict type checks/lint and Python type/lint checks after installing the development dependencies. Playwright requires browser installation. Supabase tests require the CLI and local Docker database.
 
+Build the web application before the browser suite. Playwright starts a dedicated production server on port 3100 with server reuse disabled, so a stale development process cannot mask broken hydration or serve old JavaScript. The landing suite covers responsive overflow, anchor destinations, account entry, navigation menus, ecosystem selection, module availability dialogs, mentor example tabs and privacy disclosures.
+
 Before the pilot, add a complete email-verification/recovery flow test using local mail capture, consented live-provider evaluations, concurrency/performance checks and approved real course/profile journeys. Future retrieval tests must prove cross-student document isolation and citation grounding.
 
 Only executed results may be reported as passing. See [foundation verification](foundation-verification.md) for current results and [initial verification](initial-verification.md) for the earlier restricted-network baseline. Hosted CI execution is separate from local verification.

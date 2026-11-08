@@ -137,11 +137,13 @@ The root JavaScript test command builds shared packages and the backend before r
 
 Web type checks generate Next.js route declarations first, so they also work in a fresh checkout. Next.js owns `next-env.d.ts`; generated declarations are ignored by Git and formatting checks.
 
-Playwright can use an installed Chromium browser by setting `PLAYWRIGHT_CHANNEL=msedge` or `chrome`. The default remains Playwright Chromium. See the [screen guide](docs/design/mvp-screen-guide.md) for route interactions and captured design references.
+Build the web application before running Playwright. Browser tests start an isolated production server on port 3100 and do not reuse a development server. Playwright can use an installed Chromium browser by setting `PLAYWRIGHT_CHANNEL=msedge` or `chrome`. The default remains Playwright Chromium. See the [screen guide](docs/design/mvp-screen-guide.md) for route interactions and captured design references.
 
 ## Verification status
 
 Dependency installation and locked resolution succeeded. **41 JavaScript tests, 19 Python tests, 18 dependency-free session/body tests and 6 desktop/mobile browser tests passed**. Strict type checks, lint and application builds passed, and a real NestJS-client-to-FastAPI probe verified internal authentication and the disabled-provider error path. Browser checks used installed Microsoft Edge.
+
+The landing redesign additionally passed its production build, lint, web type checks, formatting and all **16 desktop/mobile browser tests**. See [landing redesign](docs/design/landing-redesign.md) for the design, interactions and sample-data disclosures.
 
 Supabase registry image downloads failed, so migrations/RLS tests and container builds remain unverified. Complete live email confirmation/recovery and real-model evaluation require configured services. See [foundation verification](docs/testing/foundation-verification.md) for commands, evidence and limitations; [initial verification](docs/testing/initial-verification.md) preserves the earlier restricted-network baseline.
 

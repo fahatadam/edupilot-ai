@@ -7,7 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL: 'http://127.0.0.1:3100',
     trace: 'retain-on-failure',
     channel: process.env.PLAYWRIGHT_CHANNEL,
   },
@@ -16,9 +16,10 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: 'pnpm --filter @edupilot/web dev',
-    url: 'http://127.0.0.1:3000',
-    reuseExistingServer: !process.env.CI,
+    command:
+      'node apps/web/node_modules/next/dist/bin/next start apps/web --port 3100 --hostname 127.0.0.1',
+    url: 'http://127.0.0.1:3100',
+    reuseExistingServer: false,
     timeout: 120000,
   },
 });

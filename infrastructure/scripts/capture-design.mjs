@@ -10,6 +10,15 @@ const webRoot = path.join(root, 'apps/web');
 const require = createRequire(path.join(webRoot, 'package.json'));
 const next = require.resolve('next/dist/bin/next');
 const output = path.join(root, 'docs/design/screenshots');
+const routes = process.argv.includes('--landing-only')
+  ? [['landing', '/']]
+  : [
+      ['landing', '/'],
+      ['login', '/login'],
+      ['register', '/register'],
+      ['forgot-password', '/forgot-password'],
+      ['reset-password', '/reset-password'],
+    ];
 const reservation = createServer();
 await new Promise((resolve, reject) => {
   reservation.once('error', reject);
@@ -54,16 +63,13 @@ try {
     ['desktop', { width: 1440, height: 1000 }],
     ['mobile', { width: 390, height: 844 }],
   ]) {
-    const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
-    for (const [name, route] of [
-      ['landing', '/'],
-      ['login', '/login'],
-      ['register', '/register'],
-      ['forgot-password', '/forgot-password'],
-      ['reset-password', '/reset-password'],
-    ]) {
+    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    for (const [name, route] of routes) {
       await page.goto(`http://127.0.0.1:${port}${route}`, { waitUntil: 'networkidle' });
       await page.screenshot({ path: path.join(output, `${name}-${device}.png`), fullPage: true });
+      if (name === 'landing') {
+        await page.screenshot({ path: path.join(output, `landing-hero-${device}.png`) });
+      }
       console.log(`Captured ${name} at ${viewport.width}px.`);
     }
     await page.close();

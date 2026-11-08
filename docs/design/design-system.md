@@ -19,7 +19,7 @@ Typography uses Inter when available with Segoe UI/Arial fallbacks, avoiding a n
 
 Shared owned primitives live in packages/ui: buttons, inputs, selects, textareas, cards, badges, alerts, accessible Radix dialogs/dropdowns/tabs/tooltips, tables, progress, skeletons and empty states. components.json establishes shadcn registry conventions; shared styles/tokens live in apps/web/app/globals.css. A Recharts component accepts real progress data and shows an empty state otherwise.
 
-Marketing uses an 1180 px content grid. The student shell uses a fixed desktop sidebar, top navigation, fluid content and a modal mobile menu. Cards collapse to one column on small screens. Focus rings, labels, validation states, semantic dialog names, skip links and reduced-motion handling are provided.
+The redesigned marketing route uses a scoped midnight-navy/electric-blue theme, a layered dashboard hero, white editorial sections and an asymmetric module collection. Its layout and interactions are documented in [landing redesign](landing-redesign.md). The student shell uses a fixed desktop sidebar, top navigation, fluid content and a modal mobile menu. Cards collapse to one column on small screens. Focus rings, labels, validation states, semantic dialog names, skip links and reduced-motion handling are provided.
 
 ## Screen collection and states
 

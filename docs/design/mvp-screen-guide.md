@@ -22,14 +22,15 @@ The desktop shell provides persistent navigation, search, account menu and a mai
 
 ## Public screen references
 
-`screenshots/` contains desktop (1440px) and mobile (390px) captures of landing and authentication screens. Authentication is unconfigured in these references, so account actions show their honest disabled state. No screenshot contains student records or invented activity.
+`screenshots/` contains desktop (1440px) and mobile (390px) captures of landing and authentication screens. The landing redesign includes explicitly labelled fictional interface data and planned features; it never presents them as live student activity. Authentication is unconfigured in these references, so account actions show their honest disabled state. No screenshot contains real student records.
 
 - [Landing, desktop](screenshots/landing-desktop.png) and [mobile](screenshots/landing-mobile.png).
+- [Landing hero, desktop](screenshots/landing-hero-desktop.png) and [mobile](screenshots/landing-hero-mobile.png).
 - [Registration, desktop](screenshots/register-desktop.png) and [mobile](screenshots/register-mobile.png).
 - [Login, desktop](screenshots/login-desktop.png) and [mobile](screenshots/login-mobile.png).
 - [Recovery, desktop](screenshots/forgot-password-desktop.png) and [mobile](screenshots/forgot-password-mobile.png).
 - [Password reset, desktop](screenshots/reset-password-desktop.png) and [mobile](screenshots/reset-password-mobile.png).
 
-Build the web application first, then regenerate with `node infrastructure/scripts/capture-design.mjs`. Set `PLAYWRIGHT_CHANNEL=msedge` or `chrome` to use an installed system browser; otherwise install Playwright Chromium. The capture server uses a free local port and shuts down after export. Authenticated screen captures require a configured development Supabase instance and consented test accounts.
+Build the web application first, then regenerate with `node infrastructure/scripts/capture-design.mjs`. Add `--landing-only` to export the redesigned landing page without changing authentication captures. Set `PLAYWRIGHT_CHANNEL=msedge` or `chrome` to use an installed system browser; otherwise install Playwright Chromium. Captures respect reduced motion, and the capture server uses a free local port and shuts down after export. Authenticated screen captures require a configured development Supabase instance and consented test accounts.
 
 For later design reviews, use a clearly labelled fictional persona such as Amina Yusuf, a 300-level FUD student interested in software engineering. Keep demonstration data outside production records and do not invent completed courses, grades, AI outputs or institutional access.
