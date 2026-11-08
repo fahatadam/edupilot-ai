@@ -29,7 +29,7 @@ sequenceDiagram
 
 Next.js owns rendering, interactions, server sessions and a narrowly allowlisted gateway. Authentication methods use Supabase Auth on the server. Privileged student operations use NestJS. Browser JavaScript never receives the AI internal secret, service-role key or model key.
 
-NestJS owns verification, student permissions, business orchestration, database requests and the AI client. Normal database calls use the student JWT and anon project key. A separate service credential is restricted in code to trusted AI-turn writes after ownership checks and successful provider output.
+NestJS owns verification, student permissions, business orchestration, database requests and the AI client. It independently verifies JWT signatures/claims and confirms the matched Auth user’s email before accepting protected requests. Normal database calls use the student JWT and anon project key. A separate service credential is restricted in code to trusted AI-turn writes after ownership checks and successful provider output.
 
 FastAPI owns agent definitions, request/response schemas, provider abstraction and future retrieval orchestration. It has no database credential or direct browser API in this phase. Context is derived by NestJS from the authenticated student and placed in a user-message data envelope, never interpolated into system instructions. Identity is not sent to the model prompt.
 
@@ -38,6 +38,8 @@ FastAPI owns agent definitions, request/response schemas, provider abstraction a
 TanStack Query exists within a student-session keyed provider. Logout clears cached private records, and a new student session gets a fresh cache. Interaction state uses React locally; private records are not persisted in browser localStorage.
 
 Services return `{error:{code,message,requestId}}`. Request IDs are validated/generated and forwarded internally. Logs contain event, request ID, method, status and duration; no prompts, message contents, credentials or academic details.
+
+Registration, verification and recovery use the existing Next.js server Auth client. Shared Zod schemas validate requests in the feature form and gateway. Non-credential registration metadata is projected by the Auth bootstrap trigger into separate private tables and removed from Auth metadata. Server-only encrypted flow cookies retain only pending email/cooldown or short-lived recovery permission; passwords and drafts are never persisted in browser storage. Provider-confirmed recovery events/OTPs, verified identity and a token-bound grant are required before password updates. See [the authentication experience](../design/authentication-experience.md).
 
 NestJS rate limits by verified student identity, so students behind the same Next.js gateway do not share one quota. The initial limiter is process-local; multiple replicas require a shared limiter or an appropriately configured gateway.
 

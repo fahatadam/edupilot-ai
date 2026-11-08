@@ -44,7 +44,11 @@ All entities have created/updated timestamps. Triggers update timestamps. Foreig
 
 ## RLS and privileges
 
-All fifteen MVP tables enable RLS. Students read only their private profiles, academic records, learning enrolments and conversations. Interest/skill/project/portfolio owner policies check both existing and new row ownership. Published courses and their content are readable to authenticated users; unpublished content is hidden.
+All eighteen MVP tables enable RLS. Students read only their private profiles, academic records, learning enrolments and conversations. Interest/skill/project/portfolio owner policies check both existing and new row ownership. Published courses and their content are readable to authenticated users; unpublished content is hidden.
+
+Forward migration `202611080001_registration_profiles.sql` adds `student_registration_profiles` (names, phone, unrestricted academic text, optional learning preferences and portfolio preference), `student_development_goals` (related student goals) and `student_consents` (policy version, server-stamped mandatory acceptance and optional marketing). Interests reuse `student_interests`; no claimed skill achievements are generated. Consent timestamps/versions and row ownership cannot be rewritten by student grants. Students may update their own optional marketing choice. All three relations cascade account deletion and retain owner RLS; anonymous users receive no grants.
+
+The bootstrap trigger validates one-time non-credential registration metadata, stores these rows atomically and removes the registration object from Auth metadata. New email-provider identities cannot omit registration details. Legacy rows are not backfilled with invented data. Custom institutions/programmes do not create public catalogue records, and registration does not claim catalogue-based onboarding completion. A public portfolio preference alone never publishes an item or private profile. Execute the 25-case `supabase/tests/registration.test.sql` suite along with the existing RLS tests before release.
 
 Portfolio items marked public are readable anonymously. Public visibility does not expose private profile tables. Other students cannot change ownership or edit public items belonging to someone else.
 

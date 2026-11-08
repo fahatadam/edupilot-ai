@@ -8,7 +8,7 @@
   background: #fff;
   color: #172b45;
   overflow: clip;
-  font-family: Inter, 'Segoe UI', Arial, sans-serif;
+  font-family: var(--font-inter, Inter), 'Segoe UI', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .page section[id],

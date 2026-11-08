@@ -104,7 +104,9 @@ describe('Server session persistence', () => {
     async (rememberMe) => {
       fixture.getUser.mockImplementation(async () => {
         fixture.adapters.at(-1)!.setAll([tokenCookie]);
-        return { data: { user: { id: 'fixture-student' } } };
+        return {
+          data: { user: { id: 'fixture-student', email_confirmed_at: '2026-11-08T12:00:00Z' } },
+        };
       });
       const request = new NextRequest('https://edupilot.example/login', {
         headers: {

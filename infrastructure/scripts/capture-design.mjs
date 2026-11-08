@@ -14,13 +14,21 @@ const routes = process.argv.includes('--landing-only')
   ? [['landing', '/']]
   : process.argv.includes('--login-only')
     ? [['login', '/login']]
-    : [
-        ['landing', '/'],
-        ['login', '/login'],
-        ['register', '/register'],
-        ['forgot-password', '/forgot-password'],
-        ['reset-password', '/reset-password'],
-      ];
+    : process.argv.includes('--auth-only')
+      ? [
+          ['register', '/register'],
+          ['verify-email', '/verify-email'],
+          ['forgot-password', '/forgot-password'],
+          ['reset-password', '/reset-password'],
+        ]
+      : [
+          ['landing', '/'],
+          ['login', '/login'],
+          ['register', '/register'],
+          ['verify-email', '/verify-email'],
+          ['forgot-password', '/forgot-password'],
+          ['reset-password', '/reset-password'],
+        ];
 const reservation = createServer();
 await new Promise((resolve, reject) => {
   reservation.once('error', reject);

@@ -1,13 +1,9 @@
 import { z } from 'zod';
 
 export const uuid = z.uuid();
-export const password = z.string().min(12, 'Use at least 12 characters.').max(128);
+export * from './auth.js';
 export const loginSchema = z.object({ email: z.email(), password: z.string().min(1) });
 export const loginRequestSchema = loginSchema.extend({ rememberMe: z.boolean().optional() });
-export const registerSchema = loginSchema.extend({
-  password,
-  fullName: z.string().trim().min(2).max(120),
-});
 export const profileSchema = z
   .object({
     full_name: z.string().trim().min(2).max(120),
@@ -122,10 +118,18 @@ export const dashboardResponseSchema = z.object({
 export const enrolledResponseSchema = z.object({ enrolled: z.literal(true) });
 export const deletedResponseSchema = z.object({ deleted: z.literal(true) });
 export const authResponseSchema = z.union([
-  z.object({
-    error: z.object({ code: z.string().min(1), message: z.string().min(1), requestId: uuid }),
-  }),
-  z.object({ message: z.string().min(1), redirect: z.enum(['/dashboard', '/login']).optional() }),
+  z
+    .object({
+      error: z.object({ code: z.string().min(1), message: z.string().min(1), requestId: uuid }),
+    })
+    .strict(),
+  z
+    .object({
+      message: z.string().min(1),
+      redirect: z.enum(['/dashboard', '/login', '/verify-email', '/register']).optional(),
+      retryAfterSeconds: z.number().int().min(0).max(3600).optional(),
+    })
+    .strict(),
 ]);
 export const uploadPolicy = {
   maxBytes: 10 * 1024 * 1024,

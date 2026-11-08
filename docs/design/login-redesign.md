@@ -1,6 +1,6 @@
 # Login experience
 
-The existing `/login` route now uses a dedicated desktop split layout: 52% midnight-navy brand panel and 48% light form panel. Registration and password recovery retain their established presentation through `AuthPageLayout`; their provider workflows and routes are preserved.
+The existing `/login` route uses a dedicated desktop split layout: 52% midnight-navy brand panel and 48% light form panel. The [registration and recovery experience](authentication-experience.md) extends this design through `AuthPageLayout`, shared branding and a self-hosted Inter font. Registration uses four validated steps; verification and recovery add provider-confirmed states while retaining the server session gateway.
 
 The brand panel connects academic learning, AI assistance, development planning and portfolio building through one layered dashboard composition. The geometric brand mark is shared with the landing page. A visible caption identifies fictional student data and planned features; career discovery is labelled coming soon. The preview is an illustration, with no simulated AI answers or pretend controls.
 

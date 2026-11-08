@@ -4,7 +4,7 @@ test('landing page presents a connected learning journey', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: /Your future starts/ })).toBeVisible();
   await page.getByRole('link', { name: 'Get Started — It’s Free', exact: true }).click();
   await expect(page).toHaveURL(/register/);
-  await expect(page.getByLabel('Full name')).toBeVisible();
+  await expect(page.getByLabel('First name')).toBeVisible();
 });
 test('unauthenticated students are redirected to login', async ({ page }) => {
   await page.goto('/dashboard');

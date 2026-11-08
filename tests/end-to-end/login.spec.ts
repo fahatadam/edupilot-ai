@@ -9,11 +9,11 @@ test('login keeps authentication honest and account navigation available', async
   await expect(page.getByRole('button', { name: /Google/ })).toHaveCount(0);
   await page.getByRole('link', { name: /Create an account/ }).click();
   await expect(page).toHaveURL(/\/register$/);
-  await expect(page.getByLabel('Full name')).toBeVisible();
+  await expect(page.getByLabel('First name')).toBeVisible();
   await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await expect(page.getByRole('button', { name: 'Send reset link' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send Reset Link' })).toBeVisible();
 });
 
 test('password visibility works by keyboard and retains entered values', async ({ page }) => {

@@ -49,12 +49,12 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await auth.auth.getUser();
-  if (protectedRoute && !user) {
-    const redirect = NextResponse.redirect(new URL('/login', request.url));
+  if (protectedRoute && !user?.email_confirmed_at) {
+    const redirect = NextResponse.redirect(new URL(user ? '/verify-email' : '/login', request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   }
-  if (request.nextUrl.pathname === '/login' && user) {
+  if (request.nextUrl.pathname === '/login' && user?.email_confirmed_at) {
     const redirect = NextResponse.redirect(new URL('/dashboard', request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;

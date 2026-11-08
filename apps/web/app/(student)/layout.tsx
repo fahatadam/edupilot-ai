@@ -9,6 +9,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     data: { user },
   } = await auth.auth.getUser();
   if (!user) redirect('/login');
+  if (!user.email_confirmed_at) redirect('/verify-email');
   const name =
     typeof user.user_metadata.full_name === 'string'
       ? user.user_metadata.full_name.split(' ')[0]

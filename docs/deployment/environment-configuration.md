@@ -4,14 +4,15 @@ No real secrets belong in this repository. Each app loads its own env file: web 
 
 ## Web
 
-| Variable                      | Requirement / visibility                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------- |
-| NEXT_PUBLIC_SUPABASE_URL      | Public project URL; required for account access                                       |
-| NEXT_PUBLIC_SUPABASE_ANON_KEY | Public anon project key; required for account access; RLS must be active              |
-| NEXT_PUBLIC_API_URL           | /api/backend, the same-origin session gateway                                         |
-| API_INTERNAL_URL              | Server-only NestJS origin; default http://localhost:4000                              |
-| SITE_URL                      | Public web origin for callbacks/Origin validation; configure explicitly in production |
-| SUPABASE_SERVER_URL           | Optional server-reachable URL for the same project when using local Docker            |
+| Variable                      | Requirement / visibility                                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NEXT_PUBLIC_SUPABASE_URL      | Public project URL; required for account access                                                                                                                                                     |
+| NEXT_PUBLIC_SUPABASE_ANON_KEY | Public anon project key; required for account access; RLS must be active                                                                                                                            |
+| NEXT_PUBLIC_API_URL           | /api/backend, the same-origin session gateway                                                                                                                                                       |
+| API_INTERNAL_URL              | Server-only NestJS origin; default http://localhost:4000                                                                                                                                            |
+| SITE_URL                      | Exact public web origin for callbacks/Origin validation; required in production for signup/recovery. Use HTTPS outside loopback development; paths, credentials, queries and fragments are rejected |
+| AUTH_FLOW_SECRET              | Server-only unique random secret, at least 32 characters; required for signup, verification requests and recovery; example placeholders are rejected                                                |
+| SUPABASE_SERVER_URL           | Optional server-reachable URL for the same project when using local Docker                                                                                                                          |
 
 Do not expose server/service-role/model keys with NEXT_PUBLIC names. Session cookies are HttpOnly and never deliberately stored in browser JavaScript.
 
@@ -55,3 +56,5 @@ The AI engine deliberately has no Supabase credential because NestJS supplies ap
 Root example variables configure Supabase internal/public URLs, anon and elevated keys, expected JWT issuer, the web origin, internal shared secret and optional provider settings. Their values are forwarded only to the applications that need them. Production secrets belong in a secret manager, not Compose files committed to Git.
 
 Use one Supabase project per environment, unique internal credentials per environment, and separate deployment identities for migrations. Confirm callback/email URLs against the actual public SITE_URL.
+
+Compose forwards `AUTH_FLOW_SECRET` only to the web runtime. It is not a build argument and must not appear in browser JavaScript. See [registration/recovery configuration](deployment-guide.md#auth-configuration) for email templates, exact redirects, the forward profile migration and provider password settings.

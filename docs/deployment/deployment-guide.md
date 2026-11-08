@@ -12,7 +12,11 @@ For local Docker, server Supabase URLs use host.docker.internal while browser em
 
 ## Auth configuration
 
-Enable email confirmation and password minimum length 12 in Supabase. Configure the site's real URL and callback/reset allowlist. Use ES256 or RS256 signing keys and validate JWKS rotation with the backend.
+Enable email confirmation and the registration password policy in Supabase: minimum length 8 plus `lower_upper_letters_digits_symbols`. The gateway independently enforces all five rules and a 128-character maximum. Configure the site's real URL and callback allowlist. Use ES256 or RS256 signing keys and validate JWKS rotation with the backend.
+
+Configure a unique, random server-only `AUTH_FLOW_SECRET` of at least 32 characters for the web service. It encrypts temporary verification/recovery cookies and binds short-lived reset permission to a verified session. The example placeholder is deliberately rejected. Supply it at runtime (Compose forwards the root variable); never use a `NEXT_PUBLIC_` prefix. Rotation invalidates temporary flow cookies. Login remains separately available with the existing Supabase settings; signup/recovery fail honestly without flow protection.
+
+Apply migration `202611080001_registration_profiles.sql` before deploying the new registration form. It stores private academic/contact data and versioned consent, consumes one-time signup metadata, and rejects malformed registrations atomically. Approve full public policies and retention/access/deletion details before opening the public pilot; the UI currently names its disclosures as preliminary.
 
 For server-side signup/recovery across browsers/devices, configure Supabase email templates to link to:
 
@@ -20,6 +24,10 @@ For server-side signup/recovery across browsers/devices, configure Supabase emai
 - recovery: SITE_URL/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password
 
 Replace SITE_URL with the actual public origin in the template. The callback also supports PKCE code exchange where its verifier cookie is present. Redirect destinations are local-only. Configure production SMTP and delivery/recovery behavior before inviting students.
+
+The local allowlist includes `/auth/callback`, `/auth/callback?type=signup`, and `/auth/callback?type=recovery&next=/reset-password`. Add their exact production-origin equivalents. Recovery OTPs support another browser/device; PKCE depends on the initiating browser’s verifier cookie. Normal sign-in callbacks cannot become recovery sessions by changing `type` or `next`. Reset permission lasts at most twenty minutes and requires the current verified token. Used/expired links should be tested against the provider, not only fixtures.
+
+Email throttling and reset-update locks are currently process-local in Next.js, alongside provider protection. Share these controls before multi-instance deployment; do not use forwarded IP headers as trusted identity without a configured trusted proxy. NestJS additionally checks email confirmation with Supabase after independently verifying the JWT; account-provider outages fail closed.
 
 ## Build and release
 

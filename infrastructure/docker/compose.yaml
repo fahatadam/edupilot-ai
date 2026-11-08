@@ -14,6 +14,7 @@ services:
       SUPABASE_SERVER_URL: ${SUPABASE_URL:-http://host.docker.internal:54321}
       API_INTERNAL_URL: http://backend:4000
       SITE_URL: ${WEB_ORIGIN:-http://localhost:3000}
+      AUTH_FLOW_SECRET: ${AUTH_FLOW_SECRET:-}
     ports: ['3000:3000']
     depends_on:
       backend: { condition: service_healthy }

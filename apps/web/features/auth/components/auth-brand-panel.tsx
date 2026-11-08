@@ -8,14 +8,21 @@ import {
   Layers3,
   BriefcaseBusiness,
   ChevronRight,
+  LockKeyhole,
+  MailCheck,
+  ShieldCheck,
 } from 'lucide-react';
 import { LoginBrand } from './login-brand';
 import { AuthEntrance } from './auth-entrance';
 import s from './login.module.css';
+import a from './auth.module.css';
 
-function DashboardPreview() {
+function DashboardPreview({ className = '' }: { className?: string }) {
   return (
-    <figure className={s.preview} aria-label="Illustrative student dashboard">
+    <figure
+      className={[s.preview, className].join(' ')}
+      aria-label="Illustrative student dashboard"
+    >
       <div className={s.previewCanvas}>
         <div className={s.dashboard}>
           <div className={s.windowBar}>
@@ -128,42 +135,131 @@ function DashboardPreview() {
   );
 }
 
-export function AuthBrandPanel() {
+function RecoveryVisual() {
   return (
-    <aside className={s.brandPanel} aria-label="Welcome to EduPilot AI">
+    <div className={a.recoveryVisual} aria-hidden="true">
+      <div className={a.orbitOne} />
+      <div className={a.orbitTwo} />
+      <span className={a.orbitSpark}>
+        <Sparkles size={18} />
+      </span>
+      <span className={a.orbitMail}>
+        <MailCheck size={22} />
+      </span>
+      <div className={a.securityWindow}>
+        <div className={a.securityWindowBar}>
+          <span />
+          <span />
+          <span />
+          <small>YOUR JOURNEY, PROTECTED</small>
+        </div>
+        <span className={a.securityLock}>
+          <LockKeyhole size={34} strokeWidth={1.4} />
+        </span>
+        <strong>A secure way back.</strong>
+        <p>One private link. A fresh start.</p>
+        <div className={a.securityDots}>
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+        <span className={a.securityBadge}>
+          <ShieldCheck size={14} /> Secure account recovery
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function AuthBrandPanel({
+  variant = 'login',
+}: {
+  variant?: 'login' | 'register' | 'recovery';
+}) {
+  const registration = variant === 'register';
+  const recovery = variant === 'recovery';
+  return (
+    <aside
+      className={[s.brandPanel, variant !== 'login' ? a.brandPanel : ''].join(' ')}
+      aria-label="Welcome to EduPilot AI"
+    >
       <div className={s.panelTop}>
         <LoginBrand />
         <span className={s.panelTag}>YOUR POTENTIAL, CONNECTED</span>
       </div>
-      <AuthEntrance className={s.brandStory}>
-        <div className={s.storyCopy}>
+      <AuthEntrance className={[s.brandStory, variant !== 'login' ? a.brandStory : ''].join(' ')}>
+        <div className={[s.storyCopy, variant !== 'login' ? a.brandCopy : ''].join(' ')}>
           <span className={s.eyebrow}>
-            <span /> A LITTLE CURIOSITY. LIMITLESS POSSIBILITY.
+            <span />{' '}
+            {registration
+              ? 'YOUR NEXT CHAPTER BEGINS HERE'
+              : recovery
+                ? 'A FRESH START. THE SAME AMBITION.'
+                : 'A LITTLE CURIOSITY. LIMITLESS POSSIBILITY.'}
           </span>
           <h2>
-            Welcome back to a<br />
-            smarter way of <em>learning.</em>
+            {registration ? (
+              <>
+                Your Journey to a<br />
+                Smarter Future <em>Starts Here.</em>
+              </>
+            ) : recovery ? (
+              <>
+                Let’s Get You
+                <br />
+                <em>Back on Track.</em>
+              </>
+            ) : (
+              <>
+                Welcome back to a<br />
+                smarter way of <em>learning.</em>
+              </>
+            )}
           </h2>
           <p>
-            Your academic journey, personal development and future opportunities continue here. Sign
-            in to access your intelligent student ecosystem.
+            {registration
+              ? 'Join an intelligent student ecosystem designed to help you learn better, develop practical skills, build your professional identity and discover new opportunities.'
+              : recovery
+                ? 'Your learning journey is important. Recover your account securely and continue where you left off.'
+                : 'Your academic journey, personal development and future opportunities continue here. Sign in to access your intelligent student ecosystem.'}
           </p>
         </div>
-        <DashboardPreview />
+        {recovery ? (
+          <RecoveryVisual />
+        ) : (
+          <DashboardPreview className={registration ? a.brandPreview : ''} />
+        )}
       </AuthEntrance>
       <div className={s.panelBottom}>
-        <div className={s.values}>
+        <div className={[s.values, variant !== 'login' ? a.brandValues : ''].join(' ')}>
           <span>
             <Sparkles size={14} />
-            Learn with intelligence.
+            {registration
+              ? 'Personalised AI learning.'
+              : recovery
+                ? 'Private by design.'
+                : 'Learn with intelligence.'}
           </span>
           <span>
             <Code2 size={14} />
-            Develop practical skills.
+            {registration
+              ? 'Academic and career development.'
+              : recovery
+                ? 'Secure account recovery.'
+                : 'Develop practical skills.'}
           </span>
           <span>
             <Compass size={14} />
-            Build your future.
+            {registration
+              ? 'Skills and portfolio building.'
+              : recovery
+                ? 'Your future, still ahead.'
+                : 'Build your future.'}
           </span>
         </div>
         <small>© {new Date().getFullYear()} EduPilot AI. All rights reserved.</small>

@@ -8,6 +8,10 @@ Login's remember-me choice is validated server-side and enforced in both Supabas
 
 NestJS verifies ES256/RS256 signatures against the configured Supabase JWKS, checks issuer/audience/expiry/UUID subject and requires a trusted student role. User-editable metadata cannot grant institutional/admin permissions. Institutions have no private consultation endpoint or RLS exception.
 
+Confirmed email is required by Next.js protected layouts/proxy/gateway, login results, and an independent matched-user check in NestJS after JWT verification. Recovery permission is never inferred from URL parameters or an ordinary authenticated session. A verified recovery OTP or Supabase PKCE `PASSWORD_RECOVERY` event establishes a server-encrypted, identity/token-bound grant lasting at most twenty minutes. Update requests recheck the provider user/session, validate both strong passwords, lock concurrent/consumed grants, clear temporary state and sign out through Supabase. See [registration/recovery](../design/authentication-experience.md).
+
+The unique server-only `AUTH_FLOW_SECRET` encrypts temporary flow cookies with AES-256-GCM; cookies are HttpOnly, SameSite=Lax, Secure in production and expire. Passwords and signup drafts are never persisted in browser storage or application tables. Signup/resend/recovery email responses remain neutral about account existence and fail honestly on provider outages. Per-email process-local cooldown/hourly limits complement Supabase; share edge rate limits and reset locks before deploying replicas. Clearing cookies does not reset server email limits.
+
 Normal PostgREST access uses the verified student JWT. Owner predicates accompany sensitive record operations, and RLS is an independent boundary. The elevated key is confined to trusted AI persistence; it must never be passed to the browser or AI engine.
 
 ## Student privacy

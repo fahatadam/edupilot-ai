@@ -1,11 +1,12 @@
 # MVP screen guide
 
-The implemented screens share the navy, blue and cyan tokens and accessible primitives in `packages/ui`. The main student journey is registration → email confirmation → onboarding → dashboard → learning, mentoring and projects. Expansion modules have named coming-soon pages.
+The implemented screens share the navy, blue and cyan tokens and accessible primitives in `packages/ui`. The main student journey is four-step registration → email confirmation → dashboard → learning, mentoring and projects, with catalogue-based profile onboarding available separately. Expansion modules have named coming-soon pages.
 
 | Screen                     | Route              | Working foundation and states                                                                                                                                           |
 | -------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Landing                    | `/`                | Product journey, toolkit anchors, registration and sign-in navigation; responsive desktop/mobile layout                                                                 |
-| Registration               | `/register`        | Name, email and password validation; submitting, error, email-confirmation success and disabled configuration states                                                    |
+| Registration               | `/register`        | Four validated steps; custom academics, optional interests/goals, consent, preserved drafts, password feedback, submitting/error and pending-verification states        |
+| Email verification         | `/verify-email`    | Pending email, provider-confirmed completion, resend cooldown, email correction and expired-link guidance                                                               |
 | Login                      | `/login`           | Validated credentials; submitting, expired-verification notice, authentication error and successful navigation                                                          |
 | Password recovery          | `/forgot-password` | Email validation and neutral confirmation that does not reveal account existence                                                                                        |
 | Password reset             | `/reset-password`  | Verified session required; password validation, submitting, expired-link error and successful sign-out                                                                  |
@@ -29,8 +30,9 @@ The desktop shell provides persistent navigation, search, account menu and a mai
 - [Registration, desktop](screenshots/register-desktop.png) and [mobile](screenshots/register-mobile.png).
 - [Login, desktop](screenshots/login-desktop.png) and [mobile](screenshots/login-mobile.png).
 - [Recovery, desktop](screenshots/forgot-password-desktop.png) and [mobile](screenshots/forgot-password-mobile.png).
+- [Email verification, desktop](screenshots/verify-email-desktop.png) and [mobile](screenshots/verify-email-mobile.png).
 - [Password reset, desktop](screenshots/reset-password-desktop.png) and [mobile](screenshots/reset-password-mobile.png).
 
-Build the web application first, then regenerate with `node infrastructure/scripts/capture-design.mjs`. Use `--landing-only` or `--login-only` to export one public experience. See [login design](login-redesign.md) for accessible form states, session-persistence behavior and provider setup. Set `PLAYWRIGHT_CHANNEL=msedge` or `chrome` to use an installed system browser; otherwise install Playwright Chromium. Captures respect reduced motion, and the capture server uses a free local port and shuts down after export. Authenticated screen captures require a configured development Supabase instance and consented test accounts.
+Build the web application first, then regenerate with `node infrastructure/scripts/capture-design.mjs`. Use `--landing-only`, `--login-only` or `--auth-only` to limit export. See [login design](login-redesign.md) and [registration/recovery](authentication-experience.md) for accessible states, session/recovery behavior and provider setup. Set `PLAYWRIGHT_CHANNEL=msedge` or `chrome` to use an installed system browser; otherwise install Playwright Chromium. Captures respect reduced motion, and the capture server uses a free local port and shuts down after export. The reset capture shows the safe missing-link state; authenticated captures require a configured development Supabase instance and consented test accounts.
 
 For later design reviews, use a clearly labelled fictional persona such as Amina Yusuf, a 300-level FUD student interested in software engineering. Keep demonstration data outside production records and do not invent completed courses, grades, AI outputs or institutional access.

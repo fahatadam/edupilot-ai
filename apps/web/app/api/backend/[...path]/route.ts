@@ -20,6 +20,8 @@ async function forward(request: Request, { params }: { params: Promise<{ path: s
       data: { user },
     } = await auth.auth.getUser();
     if (!user) return fail(401, 'UNAUTHORIZED', 'Sign in to continue.');
+    if (!user.email_confirmed_at)
+      return fail(403, 'EMAIL_NOT_VERIFIED', 'Verify your email address before continuing.');
     const {
       data: { session },
     } = await auth.auth.getSession();

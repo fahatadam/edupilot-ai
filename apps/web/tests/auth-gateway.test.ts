@@ -1,15 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST } from '../app/api/auth/[action]/route';
 import { authResponseSchema } from '@edupilot/validators';
+import { authRateLimiter } from '../features/auth/server/auth-rate-limit';
 
-const session = vi.hoisted(() => ({ authConfigured: vi.fn(), serverAuth: vi.fn() }));
+const session = vi.hoisted(() => ({
+  authConfigured: vi.fn(),
+  serverAuth: vi.fn(),
+  cookies: new Map<string, string>(),
+}));
+vi.mock('server-only', () => ({}));
 vi.mock('@/lib/supabase/server', () => session);
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      session.cookies.has(name) ? { value: session.cookies.get(name) } : undefined,
+    set: (name: string, value: string) => session.cookies.set(name, value),
+  }),
+}));
 const origin = 'http://localhost:3000';
 const context = { params: Promise.resolve({ action: 'login' }) };
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('SITE_URL', origin);
+  vi.stubEnv('AUTH_FLOW_SECRET', 'fixture-only-secret-with-at-least-32-characters');
+  session.cookies.clear();
+  authRateLimiter.clear();
   session.authConfigured.mockReturnValue(false);
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -46,7 +62,10 @@ describe('Authentication session gateway', () => {
     'uses the validated persistence preference without forwarding it to Supabase credentials (remember=%s)',
     async (rememberMe) => {
       session.authConfigured.mockReturnValue(true);
-      const signInWithPassword = vi.fn().mockResolvedValue({ error: null });
+      const signInWithPassword = vi.fn().mockResolvedValue({
+        error: null,
+        data: { user: { email_confirmed_at: '2026-11-08T12:00:00Z' }, session: {} },
+      });
       session.serverAuth.mockResolvedValue({ auth: { signInWithPassword } });
       const response = await POST(
         new Request(origin + '/api/auth/login', {
