@@ -16,6 +16,8 @@ Tests cover behavior at important boundaries rather than just file presence. Bac
 
 The HTTP integration fixture is explicitly test-only. It is not used by application AI routes. A separate real FastAPI bridge probe is provided under infrastructure/scripts and expects an unconfigured provider to return a clear 503.
 
+Login component tests cover field validation, password visibility, persistence selection, pending submission locks, neutral provider rejections, malformed responses, connection failure and validated redirect handling. Server tests exercise the actual cookie adapters and proxy with a fixture Supabase client: session/persistent refresh, cookie flags, deletion, authenticated redirects and failed cookie writes. Browser checks cover keyboard toggling, navigation, validation, sample-data disclosure and responsive layout. These fixtures do not prove live Supabase sign-in; that requires configured services and a test account.
+
 Run JavaScript builds/strict type checks/lint and Python type/lint checks after installing the development dependencies. Playwright requires browser installation. Supabase tests require the CLI and local Docker database.
 
 Build the web application before the browser suite. Playwright starts a dedicated production server on port 3100 with server reuse disabled, so a stale development process cannot mask broken hydration or serve old JavaScript. The landing suite covers responsive overflow, anchor destinations, account entry, navigation menus, ecosystem selection, module availability dialogs, mentor example tabs and privacy disclosures.

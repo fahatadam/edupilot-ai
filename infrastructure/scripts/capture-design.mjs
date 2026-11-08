@@ -12,13 +12,15 @@ const next = require.resolve('next/dist/bin/next');
 const output = path.join(root, 'docs/design/screenshots');
 const routes = process.argv.includes('--landing-only')
   ? [['landing', '/']]
-  : [
-      ['landing', '/'],
-      ['login', '/login'],
-      ['register', '/register'],
-      ['forgot-password', '/forgot-password'],
-      ['reset-password', '/reset-password'],
-    ];
+  : process.argv.includes('--login-only')
+    ? [['login', '/login']]
+    : [
+        ['landing', '/'],
+        ['login', '/login'],
+        ['register', '/register'],
+        ['forgot-password', '/forgot-password'],
+        ['reset-password', '/reset-password'],
+      ];
 const reservation = createServer();
 await new Promise((resolve, reject) => {
   reservation.once('error', reject);

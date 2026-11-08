@@ -4,6 +4,8 @@
 
 Supabase Auth owns passwords, recovery and email verification. Next.js stores sessions in HttpOnly cookies with SameSite=Lax and Secure in production. Session refresh occurs server-side. Mutating session/gateway requests require a matching Origin. Callback destinations reject backslashes and control characters before parsing and must resolve to the local origin. Authentication and gateway errors use structured correlation IDs and `Cache-Control: no-store`; provider exceptions are sanitized.
 
+Login's remember-me choice is validated server-side and enforced in both Supabase cookie adapters, including refresh. The default is browser-session cookies; opt-in cookies have a 30-day lifetime renewed on refresh. An HttpOnly preference cookie contains only the persistence mode, never identity or credentials. Logout/revocation preserves cookie removal. Provider session expiry still controls authorization, and browser session restoration may retain session cookies: explicit logout remains necessary on shared devices. Login fails if its cookie write fails. See [login design](../design/login-redesign.md) for the behavior and OAuth prerequisites.
+
 NestJS verifies ES256/RS256 signatures against the configured Supabase JWKS, checks issuer/audience/expiry/UUID subject and requires a trusted student role. User-editable metadata cannot grant institutional/admin permissions. Institutions have no private consultation endpoint or RLS exception.
 
 Normal PostgREST access uses the verified student JWT. Owner predicates accompany sensitive record operations, and RLS is an independent boundary. The elevated key is confined to trusted AI persistence; it must never be passed to the browser or AI engine.

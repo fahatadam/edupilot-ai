@@ -45,4 +45,6 @@ Gateway and backend bodies are bounded to 40,000 bytes, allowing the 8,000-chara
 
 Authentication routes are separate server endpoints under `/api/auth/{register,login,logout,forgot-password,reset-password}`. They use same-origin POST requests and Supabase Auth. Email callbacks use `/auth/callback`. Verification/reset notices are shown in the authentication UI; password-reset responses avoid email enumeration.
 
+Login accepts `{email,password,rememberMe?}`; `rememberMe` must be boolean and defaults to false. It controls HttpOnly browser-session versus 30-day persistent cookies in the server and refresh proxy. Only email/password are forwarded to Supabase. Success is `{message:"Signed in.",redirect:"/dashboard"}`; rejected credentials return a generic structured 401, invalid input returns 400, and unavailable configuration/provider/session storage returns 503. No tokens appear in the response body.
+
 Public portfolio access is enforced by database visibility policies. A public portfolio website/API presentation is deferred; do not display a share-link control as functional before it exists.

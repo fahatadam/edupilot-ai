@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readJsonBody, RequestBodyError } from '@/lib/request-body';
 import { z } from 'zod';
-import { loginSchema, registerSchema, password } from '@edupilot/validators';
+import { loginRequestSchema, registerSchema, password } from '@edupilot/validators';
 import { serverAuth, authConfigured } from '@/lib/supabase/server';
 import { sameOrigin } from '@/lib/security';
 import { apiFailure } from '@/lib/http-response';
@@ -42,6 +42,20 @@ async function authenticate(request: Request, { params }: { params: Promise<{ ac
       { status: error instanceof RequestBodyError ? error.status : 400 },
     );
   }
+  if (action === 'login') {
+    const parsed = loginRequestSchema.safeParse(input);
+    if (!parsed.success)
+      return authResult({ error: 'Enter a valid email and password.' }, { status: 400 });
+    const { rememberMe = false, email, password: secret } = parsed.data;
+    const auth = await serverAuth({ rememberMe });
+    const { error } = await auth.auth.signInWithPassword({ email, password: secret });
+    return authResult(
+      error
+        ? { error: 'Unable to sign in. Check your details and verify your email.' }
+        : { message: 'Signed in.', redirect: '/dashboard' },
+      { status: error ? 401 : 200 },
+    );
+  }
   const auth = await serverAuth();
   const site = process.env.SITE_URL ?? 'http://localhost:3000';
   if (action === 'logout') {
@@ -49,18 +63,6 @@ async function authenticate(request: Request, { params }: { params: Promise<{ ac
     return authResult(error ? { error: 'Unable to sign out.' } : { message: 'Signed out.' }, {
       status: error ? 502 : 200,
     });
-  }
-  if (action === 'login') {
-    const parsed = loginSchema.safeParse(input);
-    if (!parsed.success)
-      return authResult({ error: 'Enter a valid email and password.' }, { status: 400 });
-    const { error } = await auth.auth.signInWithPassword(parsed.data);
-    return authResult(
-      error
-        ? { error: 'Unable to sign in. Check your details and verify your email.' }
-        : { message: 'Signed in.', redirect: '/dashboard' },
-      { status: error ? 401 : 200 },
-    );
   }
   if (action === 'register') {
     const parsed = registerSchema.safeParse(input);

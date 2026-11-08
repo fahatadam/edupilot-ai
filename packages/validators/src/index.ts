@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const uuid = z.uuid();
 export const password = z.string().min(12, 'Use at least 12 characters.').max(128);
 export const loginSchema = z.object({ email: z.email(), password: z.string().min(1) });
+export const loginRequestSchema = loginSchema.extend({ rememberMe: z.boolean().optional() });
 export const registerSchema = loginSchema.extend({
   password,
   fullName: z.string().trim().min(2).max(120),

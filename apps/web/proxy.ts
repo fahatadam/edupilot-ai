@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { SESSION_PREFERENCE_COOKIE, writeSessionCookies } from '@/lib/supabase/session-cookies';
 const paths = [
   '/dashboard',
   '/onboarding',
@@ -20,6 +21,7 @@ export async function proxy(request: NextRequest) {
       ? NextResponse.redirect(new URL('/login?notice=setup', request.url))
       : NextResponse.next();
   let response = NextResponse.next({ request });
+  const rememberMe = request.cookies.get(SESSION_PREFERENCE_COOKIE)?.value === 'persistent';
   const auth = createServerClient(
     process.env.SUPABASE_SERVER_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -33,9 +35,13 @@ export async function proxy(request: NextRequest) {
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (values) => {
-          for (const { name, value } of values) request.cookies.set(name, value);
+          writeSessionCookies(values, rememberMe, (name, value) =>
+            request.cookies.set(name, value),
+          );
           response = NextResponse.next({ request });
-          for (const { name, value, options } of values) response.cookies.set(name, value, options);
+          writeSessionCookies(values, rememberMe, (name, value, options) =>
+            response.cookies.set(name, value, options),
+          );
         },
       },
     },
@@ -45,6 +51,11 @@ export async function proxy(request: NextRequest) {
   } = await auth.auth.getUser();
   if (protectedRoute && !user) {
     const redirect = NextResponse.redirect(new URL('/login', request.url));
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  }
+  if (request.nextUrl.pathname === '/login' && user) {
+    const redirect = NextResponse.redirect(new URL('/dashboard', request.url));
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;
   }

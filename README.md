@@ -145,6 +145,10 @@ Dependency installation and locked resolution succeeded. **41 JavaScript tests, 
 
 The landing redesign additionally passed its production build, lint, web type checks, formatting and all **16 desktop/mobile browser tests**. See [landing redesign](docs/design/landing-redesign.md) for the design, interactions and sample-data disclosures.
 
+The dedicated [login experience](docs/design/login-redesign.md) preserves the server authentication gateway, adds accessible input/submission states and enforces the remember-me cookie preference during session refresh. Google sign-in remains hidden until provider setup and verification are complete.
+
+Login verification passed web type checks, repository lint/formatting, its production build, **34** frontend/session-gateway tests and the full **24** desktop/mobile browser tests. Live Supabase login remains unverified without configured credentials and a test account.
+
 Supabase registry image downloads failed, so migrations/RLS tests and container builds remain unverified. Complete live email confirmation/recovery and real-model evaluation require configured services. See [foundation verification](docs/testing/foundation-verification.md) for commands, evidence and limitations; [initial verification](docs/testing/initial-verification.md) preserves the earlier restricted-network baseline.
 
 ## Deployment and next work

@@ -23,6 +23,53 @@ function request(requestOrigin = origin) {
 }
 
 describe('Authentication session gateway', () => {
+  it('rejects invalid email and persistence preferences before creating a provider client', async () => {
+    session.authConfigured.mockReturnValue(true);
+    for (const input of [
+      { email: 'invalid', password: 'test-password' },
+      { email: 'fixture@example.test', password: 'test-password', rememberMe: 'true' },
+    ]) {
+      const response = await POST(
+        new Request(origin + '/api/auth/login', {
+          method: 'POST',
+          headers: { Origin: origin },
+          body: JSON.stringify(input),
+        }),
+        context,
+      );
+      expect(response.status).toBe(400);
+    }
+    expect(session.serverAuth).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])(
+    'uses the validated persistence preference without forwarding it to Supabase credentials (remember=%s)',
+    async (rememberMe) => {
+      session.authConfigured.mockReturnValue(true);
+      const signInWithPassword = vi.fn().mockResolvedValue({ error: null });
+      session.serverAuth.mockResolvedValue({ auth: { signInWithPassword } });
+      const response = await POST(
+        new Request(origin + '/api/auth/login', {
+          method: 'POST',
+          headers: { Origin: origin },
+          body: JSON.stringify({
+            email: 'fixture@example.test',
+            password: 'test-password',
+            rememberMe,
+          }),
+        }),
+        context,
+      );
+      expect(session.serverAuth).toHaveBeenCalledWith({ rememberMe });
+      expect(signInWithPassword).toHaveBeenCalledWith({
+        email: 'fixture@example.test',
+        password: 'test-password',
+      });
+      expect(response.status).toBe(200);
+      expect((await response.json()).redirect).toBe('/dashboard');
+    },
+  );
+
   it('reports unavailable recovery instead of claiming a reset request succeeded', async () => {
     session.authConfigured.mockReturnValue(true);
     session.serverAuth.mockResolvedValue({
