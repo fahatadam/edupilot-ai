@@ -21,11 +21,17 @@ pnpm test:e2e        # desktop/mobile preview checks after a web build
 
 ## Local interactions
 
-The student layout opens all student routes without creating an authentication session. A visible preview notice identifies fictional example data and explains that local changes reset on reload. Each mounted `Providers` owns its query client and a fresh typed preview adapter. Navigating between student pages retains changes; reloading, resetting the preview or leaving the workspace clears them. State is never saved in localStorage, sessionStorage or a database.
+The student layout opens all student routes without creating an authentication session. A visible preview notice identifies fictional example data and explains that local changes reset on reload. The dashboard shell owns a typed `DashboardProvider` with React memory state; legacy connected components retain their existing service architecture. Navigating between student pages retains changes; reloading, resetting the preview or leaving the workspace clears them. State is never saved in localStorage, sessionStorage or a database.
 
-The example persona is Amina Yusuf. The course catalogue, academic choices and portfolio entries are design fixtures, not approved institutional data, delivered lessons or student achievements. Profile updates, course selection, portfolio creation/deletion and visibility choices update local state. Public visibility never publishes anything in preview mode. Dashboard counts reflect these local examples and are labelled accordingly.
+The dashboard persona is Fahad Abdullahi, a fictional 300-level Computer Science student at Federal University Dutse. Profile fields accept other institutions and custom academic choices. Counts, activities, ratings, skill proficiency, roadmap progress and opportunities are explicitly demonstration data. Profile completeness, portfolio completeness and course progress are calculated from the local records. Public visibility and discoverability preferences never publish or expose anything.
 
-EduTutor and Mentor support suggested prompts, local user messages, thread selection and new conversations. No assistant messages, AI answers, citations or completed learning activity are generated. Uploads, lessons and expansion modules retain their coming-soon states.
+EduTutor and Mentor provide conversation search, new/select/delete controls, suggested prompts, local user messages, copy/replay controls and a typing demonstration. Assistant bubbles contain authored static examples labelled “Prepared demonstration”; they are not AI generation or analysis of the student's question. Learning-reference links are explicitly not retrieved citations. Attachment controls retain filenames only and never read or upload document contents.
+
+Learning Academy includes twelve sample courses across ten categories and 48 original written demonstration lessons. Search, difficulty/category filters, sorting, pagination, local enrolment, lesson completion and notes share local state. Video placeholders load no video or external media. Portfolio editors cover introduction, education, projects, skills, certificates, experience and social links, with validated URLs, confirmed deletion and an unpublished preview. Profile and project image choices create local object URLs for PNG/JPEG/WebP files under 2 MB; the provider revokes them on reset or unmount.
+
+Supporting pages include editable profiles, activity filters, local settings, light/dark/system themes, notification read/delete controls, FAQ search, guides and a validated support demonstration that sends nothing. The collapsible sidebar, mobile drawer, global search, help and profile menus share one responsive shell. Seven future modules have reusable Coming Soon pages without working services.
+
+Canonical student routes are `/dashboard`, `/dashboard/activity`, `/dashboard/edututor`, `/dashboard/mentor`, `/dashboard/academy`, `/dashboard/academy/courses/[id]`, `/dashboard/academy/courses/[id]/lessons/[lessonId]`, `/dashboard/portfolio`, `/dashboard/portfolio/preview`, `/dashboard/profile`, `/dashboard/settings`, `/dashboard/notifications`, `/dashboard/support` and `/dashboard/coming-soon/[module]`. Existing `/profile`, `/onboarding`, `/edututor`, `/mentor`, `/academy`, `/portfolio`, `/settings` and `/modules/[module]` links remain usable.
 
 ## Authentication screens
 
@@ -41,4 +47,4 @@ Set `NEXT_PUBLIC_APP_MODE=connected` in `apps/web/.env.local`, configure the exi
 
 Connected mode continues to require provider-confirmed email verification and recovery grants. Preview records and passwords are never migrated into real accounts. Backend application code, database schema, RLS and AI application code are preserved for later work.
 
-See [frontend preview verification](../testing/frontend-preview-verification.md) for executed tests, browser checks and integration limits.
+See [student dashboard](student-dashboard.md) for the implementation record, and [frontend preview verification](../testing/frontend-preview-verification.md) for the earlier disconnection checks. Current dashboard verification is recorded separately in [student dashboard verification](../testing/student-dashboard-verification.md).

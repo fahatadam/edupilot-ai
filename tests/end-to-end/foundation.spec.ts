@@ -10,7 +10,9 @@ test('the frontend preview dashboard opens without an account', async ({ page })
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/dashboard/);
   await expect(page.getByRole('note', { name: 'Frontend preview' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Welcome, Amina.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /Good (morning|afternoon|evening), Fahad/ }),
+  ).toBeVisible();
 });
 test('navigation menus reach the platform and close after selection', async ({
   page,

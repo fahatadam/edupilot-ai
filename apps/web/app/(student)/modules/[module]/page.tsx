@@ -3,8 +3,13 @@ import { notFound } from 'next/navigation';
 import { modules } from '@edupilot/constants';
 import { EmptyState, Button, Badge } from '@edupilot/ui';
 import { PageHeading } from '@/components/page-heading';
+import { frontendPreview } from '@/lib/app-mode';
+import { legacyFutureModules } from '@/data/dashboardNavigation';
+import { ComingSoon } from '@/features/support/components/coming-soon';
 export default async function Page({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
+  if (frontendPreview() && legacyFutureModules[module])
+    return <ComingSoon moduleId={legacyFutureModules[module]} />;
   const item = modules.find((m) => m.id === module && m.phase === 3);
   if (!item) notFound();
   return (

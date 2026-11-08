@@ -21,6 +21,9 @@ import {
 } from 'lucide-react';
 import { Brand } from './brand';
 import { PreviewNotice } from './preview-notice';
+import { frontendPreview } from '@/lib/app-mode';
+import { DashboardProvider } from './dashboard/dashboard-provider';
+import { DashboardShell } from './dashboard/dashboard-shell';
 import { useWorkspace } from '@/hooks/use-api';
 import {
   Button,
@@ -80,6 +83,17 @@ function Navigation({ close }: { close?: () => void }) {
   );
 }
 export function AppShell({ children, name }: { children: React.ReactNode; name: string }) {
+  return (
+    <DashboardProvider>
+      {frontendPreview() ? (
+        <DashboardShell>{children}</DashboardShell>
+      ) : (
+        <ConnectedAppShell name={name}>{children}</ConnectedAppShell>
+      )}
+    </DashboardProvider>
+  );
+}
+function ConnectedAppShell({ children, name }: { children: React.ReactNode; name: string }) {
   const { api, previewApi, resetPreview } = useWorkspace();
   const profile = useQuery({ queryKey: ['profile'], queryFn: api.profile, enabled: !!previewApi });
   const displayName =

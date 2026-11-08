@@ -2,7 +2,7 @@
 
 The platform uses three independently deployable applications in a pnpm/Turborepo monorepo. Shared packages define UI primitives, constants, types, validation and API transport. This avoids premature service fragmentation while preserving clear deployment boundaries.
 
-During the current frontend design phase, `NEXT_PUBLIC_APP_MODE=preview` (the default) routes feature services to a typed in-memory adapter owned by each web provider. Student pages use fictional examples without sessions, backend calls or model generation. Web gateways refuse service operations and auth pages skip provider/cookie reads. An explicit connected build restores the architecture below. See [frontend preview](../design/frontend-preview.md); backend, database and AI applications are preserved.
+During the current frontend design phase, `NEXT_PUBLIC_APP_MODE=preview` (the default) selects a student dashboard backed by typed fictional fixtures and a layout-scoped React state provider. New dashboard features have no service transport; legacy feature services retain their existing typed preview adapter. Authored chat examples, sample lessons, progress and opportunities are explicitly labelled demonstrations. Student pages need no sessions, backend calls or model generation. Web gateways refuse service operations and auth pages skip provider/cookie reads. An explicit connected build restores the architecture below. See [frontend preview](../design/frontend-preview.md); backend, database and AI applications are preserved.
 
 ```mermaid
 sequenceDiagram

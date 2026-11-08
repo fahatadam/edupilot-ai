@@ -1,6 +1,6 @@
 # Security guidelines
 
-The default frontend preview uses fictional data and ephemeral local state. It creates no sessions, accounts, verified emails, recovery grants or AI replies. Auth/backend gateways and callback exchanges stop before contacting services even if credentials exist. Preview bypasses only the rendering gate for local examples; `NEXT_PUBLIC_APP_MODE=connected` restores all real session/verification checks described below. The mode is fixed at build time and must be rebuilt when changed. See [frontend preview](../design/frontend-preview.md).
+The default frontend preview uses fictional data and ephemeral local state. It creates no sessions, accounts, verified emails, recovery grants or real AI outputs. Assistant bubbles contain explicitly labelled authored examples; links are learning references, not retrieved citations. Sample opportunities are unverified fictional content. Auth/backend gateways and callback exchanges stop before contacting services even if credentials exist. Preview bypasses only the rendering gate for local examples; `NEXT_PUBLIC_APP_MODE=connected` restores all real session/verification checks described below. The mode is fixed at build time and must be rebuilt when changed. See [frontend preview](../design/frontend-preview.md).
 
 ## Identity and permissions
 
@@ -34,7 +34,7 @@ Student text and future uploaded documents are untrusted. They cannot grant tool
 
 ## Uploads and execution
 
-Uploads are currently disabled. The private storage bucket enforces a 10 MB limit and permitted PDF/TXT/CSV types, with owner-folder read rules. Before enabling uploads, add server-side extension/MIME/signature checks, malware scanning, page/row limits, safe bounded extraction and short-lived signed access URLs. A client-side MIME check is not sufficient and no uploaded file may be executed.
+Connected uploads remain disabled. The frontend demonstration shows document filenames only and never reads or uploads their contents. Profile/project image previews use local blob URLs with a PNG/JPEG/WebP and 2 MB client limit; these are revoked on reset/unmount and never stored remotely. These UI checks are not a server upload security boundary. The existing private storage bucket enforces a 10 MB limit and permitted PDF/TXT/CSV types, with owner-folder read rules. Before enabling uploads, add server-side extension/MIME/signature checks, malware scanning, page/row limits, safe bounded extraction and short-lived signed access URLs. A client-side MIME check is not sufficient and no uploaded file may be executed.
 
 Future Coding Studio execution must run outside the main backend and AI engine in an isolated sandbox with CPU/memory/time/network limits. Keep opportunity sources traceable to official listings and validate eligibility/deadlines before publication.
 

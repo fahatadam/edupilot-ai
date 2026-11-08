@@ -2,6 +2,8 @@
 
 The current frontend design workflow defaults to [standalone preview](frontend-preview.md). All routes below can be reviewed without services; records and completion messages are explicitly labelled previews. The table describes connected-mode behaviour, which is retained for future integration.
 
+The current frontend dashboard uses canonical `/dashboard/...` routes and includes interactive modules, original sample lessons, portfolio editors and preview, profile, activity, settings, notifications, support and seven Coming Soon pages. See [the dashboard record](student-dashboard.md) for the route architecture and [dashboard verification](../testing/student-dashboard-verification.md) for current checks. Desktop/mobile references include [dashboard](screenshots/dashboard-desktop.png), [Tutor](screenshots/edututor-desktop.png), [Academy](screenshots/academy-desktop.png), [portfolio preview](screenshots/portfolio-desktop.png) and [mobile dark settings](screenshots/settings-dark-mobile.png). Regenerate with `node infrastructure/scripts/capture-design.mjs --dashboard-only` after a preview production build.
+
 The implemented screens share the navy, blue and cyan tokens and accessible primitives in `packages/ui`. The main student journey is four-step registration → email confirmation → dashboard → learning, mentoring and projects, with catalogue-based profile onboarding available separately. Expansion modules have named coming-soon pages.
 
 | Screen                     | Route              | Working foundation and states                                                                                                                                           |

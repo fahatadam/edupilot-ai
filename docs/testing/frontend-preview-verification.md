@@ -1,5 +1,7 @@
 # Frontend preview verification — 8 November 2026
 
+This is the historical verification of frontend disconnection before the student dashboard expansion. The current dashboard uses Fahad's fictional profile and labelled authored chat examples. See [student dashboard verification](student-dashboard-verification.md) for the current checks.
+
 The frontend runs independently in default preview mode. NestJS, Supabase, SMTP, database migrations and AI providers were not started or used for this verification.
 
 ## Executed checks

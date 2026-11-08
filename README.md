@@ -14,7 +14,9 @@ The first phase covers authentication, student onboarding and profiles, the stud
 
 The long-term ecosystem adds ResearchMate, DataLab, EduWorkspace, EduTalent Network, OpportunityHub, CareerPilot, Global Student Network and the Institutional Dashboard. Expansion modules display coming-soon states.
 
-Implemented paths support profile updates, private conversation history, real configured AI generation, published course discovery/enrolment, and portfolio creation/deletion with explicit visibility. Document ingestion/RAG, generated quizzes, lesson delivery, advanced roadmap tools, notification delivery and a public portfolio website are deferred. No AI response is fabricated.
+The frontend student dashboard includes a responsive application shell, EduTutor and Mentor demonstrations, twelve sample courses with 48 original written lessons, an editable portfolio and unpublished preview, student profile, activity, settings, themes, notifications, support and seven Coming Soon pages. Changes live in React memory and reset on reload. Chat examples, metrics, ratings, proficiency and opportunities are explicitly labelled fictional demonstrations. See [the dashboard implementation record](docs/design/student-dashboard.md).
+
+Existing connected-mode paths retain profile updates, private conversation history, real configured AI generation, published course discovery/enrolment and portfolio creation/deletion with explicit visibility. Document ingestion/RAG, generated quizzes, real lesson delivery, advanced roadmap services, notification delivery and public portfolio publication remain deferred. The new dashboard UI has no service transport and is reserved for frontend review until those integrations are implemented separately.
 
 ## Architecture
 
@@ -39,7 +41,7 @@ The browser uses a same-origin Next.js gateway. Supabase sessions live in HttpOn
 
 ```text
 apps/
-  web/           app/, components/, features/, hooks/, lib/, stores/, types/, public/
+  web/           app/, components/, data/, features/, hooks/, lib/, stores/, types/, public/
   backend/       src/{modules,common,config,database,integrations,queues,events,jobs}, tests/
   ai-engine/     app/{api,agents,core,llm,rag,memory,document_processing,evaluation,services,schemas}, tests/
 packages/        types, validators, api-client, ui, config, constants
@@ -149,7 +151,9 @@ Build the web application before running Playwright. Browser tests start an isol
 
 ## Verification status
 
-The [frontend preview](docs/design/frontend-preview.md) passed **99 frontend/gateway tests**, TypeScript, ESLint, formatting and frontend production builds. After the final conversation copy correction, its two workspace component tests and **30 desktop/mobile frontend and registration/recovery browser checks** passed. No backend, Supabase or AI service was required. See [preview verification](docs/testing/frontend-preview-verification.md) for the complete evidence and scope.
+The student dashboard passed web TypeScript, ESLint, formatting, **107 frontend/gateway tests** and the frontend production build. The full browser run passed **82 of 86 desktop/mobile cases**; all four affected cases passed after corrections in a targeted rerun. Twenty design references were captured. See [student dashboard verification](docs/testing/student-dashboard-verification.md) for evidence and scope. This frontend-only phase does not verify or deploy backend, authentication, database or AI services.
+
+The earlier standalone [frontend preview](docs/design/frontend-preview.md) passed **99 frontend/gateway tests**, TypeScript, ESLint, formatting and frontend production builds. After the final conversation copy correction, its two workspace component tests and **30 desktop/mobile frontend and registration/recovery browser checks** passed. No backend, Supabase or AI service was required. See [preview verification](docs/testing/frontend-preview-verification.md) for that historical evidence and scope.
 
 Dependency installation and locked resolution succeeded. **41 JavaScript tests, 19 Python tests, 18 dependency-free session/body tests and 6 desktop/mobile browser tests passed**. Strict type checks, lint and application builds passed, and a real NestJS-client-to-FastAPI probe verified internal authentication and the disabled-provider error path. Browser checks used installed Microsoft Edge.
 
