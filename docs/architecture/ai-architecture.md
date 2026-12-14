@@ -14,7 +14,7 @@ The request contract and privacy distinction were checked against official OpenA
 
 ## Configuration and failure behavior
 
-Default `MODEL_PROVIDER=disabled` raises a clear provider-not-configured error. `openai` requires a real API key and `OPENAI_MODEL`. No model is silently substituted and no success text is fabricated.
+Default `MODEL_PROVIDER=disabled` raises a clear provider-not-configured error. `openai` requires a real, non-placeholder `OPENAI_API_KEY` and `OPENAI_MODEL`. Empty, whitespace, or example-placeholder credentials are rejected rather than passed to the SDK, and no model is silently substituted or success text fabricated. `Settings` loads `apps/ai-engine/.env` relative to the engine package directory and rejects whitespace or example-placeholder `AI_ENGINE_SHARED_SECRET` values. See the [AI engine audit](ai-engine-audit.md) for the Phase 1 verification record and module inventory.
 
 Provider output is validated in the engine and again in NestJS. Timeouts are bounded; automatic provider retries are disabled to avoid unexpected duplicate cost. Logs omit prompts, student context and responses. The provider client is closed after each request. Failed generation is not stored as an assistant success.
 

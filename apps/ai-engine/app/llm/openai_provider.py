@@ -6,14 +6,26 @@ from app.core.config import Settings
 from app.core.errors import ProviderNotConfigured, ProviderUnavailable
 from app.schemas.agents import AgentResponse, HistoryMessage
 
+PLACEHOLDER_OPENAI_API_KEY = "your-openai-api-key"
+PLACEHOLDER_OPENAI_MODEL = "your-explicitly-selected-openai-model"
+
 
 class OpenAIProvider:
     def __init__(self, settings: Settings) -> None:
-        if not settings.openai_api_key or not settings.openai_model:
+        api_key = (
+            settings.openai_api_key.get_secret_value().strip() if settings.openai_api_key else ""
+        )
+        model = settings.openai_model.strip() if settings.openai_model else ""
+        if (
+            not api_key
+            or not model
+            or api_key == PLACEHOLDER_OPENAI_API_KEY
+            or model == PLACEHOLDER_OPENAI_MODEL
+        ):
             raise ProviderNotConfigured("OPENAI_API_KEY and OPENAI_MODEL are required.")
-        self.model = settings.openai_model
+        self.model = model
         self.client = AsyncOpenAI(
-            api_key=settings.openai_api_key.get_secret_value(),
+            api_key=api_key,
             timeout=settings.model_timeout_seconds,
             max_retries=0,
         )

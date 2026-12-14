@@ -1,6 +1,5 @@
 import time
 from collections.abc import Awaitable, Callable
-from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -11,7 +10,7 @@ from app.api.routes import router
 from app.core.config import get_settings
 from app.core.errors import ProviderNotConfigured, ProviderUnavailable
 from app.core.logging import configure_logging
-from app.core.payload_limit import PayloadLimitMiddleware
+from app.core.payload_limit import PayloadLimitMiddleware, resolve_request_id
 
 settings = get_settings()
 logger = configure_logging(settings.log_level)
@@ -42,23 +41,15 @@ def failure(request: Request, status: int, code: str, message: str) -> JSONRespo
 async def correlation(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    candidate = request.headers.get("x-request-id", "")
-    try:
-        request_id = str(UUID(candidate))
-    except ValueError:
-        request_id = str(uuid4())
+    request_id = resolve_request_id(request.headers.get("x-request-id"))
     request.state.request_id = request_id
     started = time.monotonic()
-    length = request.headers.get("content-length")
     response: Response
-    if length and (not length.isdigit() or int(length) > 1000000):
-        response = failure(request, 413, "PAYLOAD_TOO_LARGE", "Request is too large.")
-    else:
-        try:
-            response = await call_next(request)
-        except Exception:  # noqa: BLE001 - boundary errors must not reveal private prompts.
-            logger.error("unhandled_error")
-            response = failure(request, 500, "INTERNAL_ERROR", "An unexpected error occurred.")
+    try:
+        response = await call_next(request)
+    except Exception:  # noqa: BLE001 - boundary errors must not reveal private prompts.
+        logger.error("unhandled_error")
+        response = failure(request, 500, "INTERNAL_ERROR", "An unexpected error occurred.")
     response.headers["X-Request-Id"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     logger.info(
