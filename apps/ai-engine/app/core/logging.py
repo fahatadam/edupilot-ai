@@ -24,4 +24,7 @@ def configure_logging(level: str) -> logging.Logger:
         handler = logging.StreamHandler()
         handler.setFormatter(JsonFormatter())
         logger.addHandler(handler)
+    # Prevent third-party HTTP/SDK clients from emitting request URLs or headers at DEBUG level.
+    for external in ("httpx", "httpcore", "openai"):
+        logging.getLogger(external).setLevel(logging.WARNING)
     return logger

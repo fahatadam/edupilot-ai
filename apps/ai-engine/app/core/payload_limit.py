@@ -1,7 +1,42 @@
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+
+def resolve_request_id(candidate: str | None) -> str:
+    """Preserve a valid UUID correlation header or generate a fresh request ID."""
+    if candidate:
+        try:
+            return str(UUID(candidate))
+        except ValueError:
+            pass
+    return str(uuid4())
+
+
+def _header_value(scope: Scope, name: bytes) -> str | None:
+    headers: list[tuple[bytes, bytes]] = scope.get("headers", [])
+    for header_name, value in headers:
+        if header_name.lower() == name:
+            return value.decode("latin-1")
+    return None
+
+
+def _payload_too_large(request_id: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=413,
+        content={
+            "error": {
+                "code": "PAYLOAD_TOO_LARGE",
+                "message": "Request is too large.",
+                "requestId": request_id,
+            }
+        },
+        headers={
+            "X-Request-Id": request_id,
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 class PayloadLimitMiddleware:
@@ -15,6 +50,11 @@ class PayloadLimitMiddleware:
         if scope["type"] != "http" or scope.get("method") in ("GET", "HEAD"):
             await self.app(scope, receive, send)
             return
+        length = _header_value(scope, b"content-length")
+        if length is not None and (not length.isdigit() or int(length) > self.max_bytes):
+            request_id = resolve_request_id(_header_value(scope, b"x-request-id"))
+            await _payload_too_large(request_id)(scope, receive, send)
+            return
         chunks: list[bytes] = []
         total = 0
         while True:
@@ -24,19 +64,8 @@ class PayloadLimitMiddleware:
             chunk = message.get("body", b"")
             total += len(chunk)
             if total > self.max_bytes:
-                request_id = str(uuid4())
-                response = JSONResponse(
-                    status_code=413,
-                    content={
-                        "error": {
-                            "code": "PAYLOAD_TOO_LARGE",
-                            "message": "Request is too large.",
-                            "requestId": request_id,
-                        }
-                    },
-                    headers={"X-Request-Id": request_id},
-                )
-                await response(scope, receive, send)
+                request_id = resolve_request_id(_header_value(scope, b"x-request-id"))
+                await _payload_too_large(request_id)(scope, receive, send)
                 return
             chunks.append(chunk)
             if not message.get("more_body", False):
