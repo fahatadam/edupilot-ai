@@ -3,6 +3,8 @@ from uuid import UUID, uuid4
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.constants import SECURITY_HEADERS
+
 
 def resolve_request_id(candidate: str | None) -> str:
     """Preserve a valid UUID correlation header or generate a fresh request ID."""
@@ -34,7 +36,7 @@ def _payload_too_large(request_id: str) -> JSONResponse:
         },
         headers={
             "X-Request-Id": request_id,
-            "X-Content-Type-Options": "nosniff",
+            **SECURITY_HEADERS,
         },
     )
 
