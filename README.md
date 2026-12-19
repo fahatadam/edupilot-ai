@@ -43,7 +43,7 @@ The browser uses a same-origin Next.js gateway. Supabase sessions live in HttpOn
 apps/
   web/           app/, components/, data/, features/, hooks/, lib/, stores/, types/, public/
   backend/       src/{modules,common,config,database,integrations,queues,events,jobs}, tests/
-  ai-engine/     app/{api,agents,core,llm,rag,memory,document_processing,evaluation,services,schemas}, tests/
+  intelligence/  app/{api,core,schemas,agents,providers,services,prompts,rag,document_processing,memory,safety,evaluation,utils}, tests/
 packages/        types, validators, api-client, ui, config, constants
 supabase/        migrations, functions, tests, seed.sql, config.toml
 infrastructure/  docker, deployment, monitoring, scripts
@@ -56,7 +56,7 @@ tests/           integration, end-to-end, performance
 
 For frontend development, use Node.js **24 LTS**, pnpm 10.32.1 and Git. Node 22.18+ is supported. Full-stack work additionally uses Python 3.12 or 3.13, uv 0.13.7 and Docker Desktop for local Supabase. The verification environment has Node 26.2 and Python 3.13.7. Use Supabase CLI 3.0.0 for database development; the local mail configuration uses its `local_smtp` section.
 
-Registry access is necessary for the initial installation. Published stable releases were verified in the registry, and `pnpm-lock.yaml` plus the cross-platform `apps/ai-engine/uv.lock` record dependency resolution. Next.js 16/React 19, NestJS 11 and TypeScript 5 form the verified compatible application baseline. Development tooling uses supported ESLint 10; shared UI and tests use one React version.
+Registry access is necessary for the initial installation. Published stable releases were verified in the registry, and `pnpm-lock.yaml` plus the cross-platform `apps/intelligence/uv.lock` record dependency resolution. Next.js 16/React 19, NestJS 11 and TypeScript 5 form the verified compatible application baseline. Development tooling uses supported ESLint 10; shared UI and tests use one React version.
 
 ## Installation
 
@@ -69,21 +69,21 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Frontend preview requires no environment file. To make the setting explicit, copy `apps/web/.env.example` to `apps/web/.env.local`; it defaults to `NEXT_PUBLIC_APP_MODE=preview`. For full-stack development later, also install uv and run `uv sync --frozen --extra dev --project apps/ai-engine`.
+Frontend preview requires no environment file. To make the setting explicit, copy `apps/web/.env.example` to `apps/web/.env.local`; it defaults to `NEXT_PUBLIC_APP_MODE=preview`. For full-stack development later, also install uv and run `uv sync --frozen --extra dev --project apps/intelligence`.
 
-The development scripts automatically use `apps/ai-engine/.venv` when present. Activation is optional for manual Python commands:
+The development scripts automatically use `apps/intelligence/.venv` when present. Activation is optional for manual Python commands:
 
 ```powershell
 # Windows PowerShell
-apps/ai-engine/.venv/Scripts/Activate.ps1
+apps/intelligence/.venv/Scripts/Activate.ps1
 # If local policy blocks activation, invoke .venv/Scripts/python.exe directly.
-apps/ai-engine/.venv/Scripts/python.exe -m pytest apps/ai-engine/tests
+apps/intelligence/.venv/Scripts/python.exe -m pytest apps/intelligence/tests
 ```
 
 ```sh
 # macOS/Linux
-source apps/ai-engine/.venv/bin/activate
-python -m pytest apps/ai-engine/tests
+source apps/intelligence/.venv/bin/activate
+python -m pytest apps/intelligence/tests
 ```
 
 PowerShell can block npm/pnpm script wrappers. Use `pnpm.cmd` and `npm.cmd` in that case; changing system execution policy is unnecessary.
@@ -114,7 +114,7 @@ pnpm dev              # frontend only, disconnected preview by default
 pnpm dev:web          # frontend only
 pnpm dev:full         # all three apps, for later full-stack development
 pnpm dev:backend      # backend only
-# AI engine only, from apps/ai-engine:
+# Intelligence Service only, from apps/intelligence:
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
 ```
 

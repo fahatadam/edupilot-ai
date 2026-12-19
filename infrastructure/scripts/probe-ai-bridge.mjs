@@ -13,7 +13,7 @@ const secret = 'test-only-bridge-secret-000000000000000000',
   port = 8049;
 const virtualPython = path.join(
   root,
-  'apps/ai-engine/.venv',
+  'apps/intelligence/.venv',
   process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
 );
 const python = process.argv[2] ?? (existsSync(virtualPython) ? virtualPython : 'python');
@@ -30,7 +30,7 @@ const engine = spawn(
     '--no-access-log',
   ],
   {
-    cwd: path.join(root, 'apps/ai-engine'),
+    cwd: path.join(root, 'apps/intelligence'),
     windowsHide: true,
     stdio: 'ignore',
     env: {

@@ -5,7 +5,7 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 const virtualPython = path.join(
   root,
-  'apps/ai-engine/.venv',
+  'apps/intelligence/.venv',
   process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
 );
 const python = existsSync(virtualPython) ? virtualPython : 'python';

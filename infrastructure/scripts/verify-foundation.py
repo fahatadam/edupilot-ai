@@ -11,7 +11,7 @@ for manifest in manifests:
 for config in [root / "turbo.json", root / "tsconfig.json", *root.glob("apps/*/tsconfig.json"),
                *root.glob("packages/*/tsconfig.json"), root / "apps/web/components.json"]:
     json.loads(config.read_text(encoding="utf-8"))
-python_files = [*root.glob("apps/ai-engine/app/**/*.py"), *root.glob("apps/ai-engine/tests/*.py")]
+python_files = [*root.glob("apps/intelligence/app/**/*.py"), *root.glob("apps/intelligence/tests/**/*.py")]
 for source in python_files:
     ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
 schema = (root / "supabase/migrations/202611060001_mvp_schema.sql").read_text(encoding="utf-8")
@@ -26,7 +26,7 @@ for relative in ["README.md", "LICENSE", "pnpm-workspace.yaml", "docs/architectu
                  "docs/security/security-guidelines.md", "docs/testing/testing-strategy.md",
                  "docs/deployment/deployment-guide.md"]:
     assert (root / relative).is_file(), relative
-for app in ["web", "backend", "ai-engine"]:
+for app in ["web", "backend", "intelligence"]:
     assert (root / "apps" / app / ".env.example").is_file()
 for route in ["dashboard", "onboarding", "profile", "edututor", "mentor", "academy", "portfolio", "settings"]:
     assert (root / "apps/web/app/(student)" / route / "page.tsx").is_file()
