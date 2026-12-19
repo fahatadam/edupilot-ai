@@ -194,6 +194,7 @@ test('portfolio education, skills, certificates, experience and links stay local
   await page.getByRole('dialog').getByLabel('Skill category').selectOption('Digital');
   await page.getByRole('dialog').getByLabel('Proficiency level').selectOption('Advanced');
   await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
   await workspaceLink(page, 'My Profile');
   await expect(page.getByText('Design systems', { exact: true })).toBeVisible();
   await workspaceLink(page, 'My Portfolio');
