@@ -2,8 +2,8 @@ FROM python:3.13-slim AS builder
 WORKDIR /app
 RUN pip install --no-cache-dir uv==0.13.7
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv
-COPY apps/ai-engine/pyproject.toml apps/ai-engine/uv.lock ./
-COPY apps/ai-engine/app ./app
+COPY apps/intelligence/pyproject.toml apps/intelligence/uv.lock ./
+COPY apps/intelligence/app ./app
 RUN uv sync --frozen --no-default-groups --no-editable
 
 FROM python:3.13-slim AS runtime

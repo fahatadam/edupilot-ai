@@ -31,7 +31,7 @@ Email throttling and reset-update locks are currently process-local in Next.js, 
 
 ## Build and release
 
-1. Install the committed resolution files with `pnpm install --frozen-lockfile` and `uv sync --frozen --extra dev --project apps/ai-engine`. Update dependency locks through an explicit, reviewed maintenance change.
+1. Install the committed resolution files with `pnpm install --frozen-lockfile` and `uv sync --frozen --extra dev --project apps/intelligence`. Update dependency locks through an explicit, reviewed maintenance change.
 2. Format the code and run strict type/lint/unit/integration/browser/database checks.
 3. Apply migrations to a staging Supabase project using a controlled deployment identity.
 4. Validate student A/student B/institution/anonymous access and email recovery.

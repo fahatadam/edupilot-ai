@@ -21,7 +21,7 @@
     "test": "pnpm build:packages && pnpm --filter @edupilot/backend build && vitest run",
     "test:web": "pnpm build:packages && vitest run --project gateway --project web",
     "check:web": "pnpm lint:web && pnpm typecheck:web && pnpm test:web",
-    "test:ai": "node infrastructure/scripts/run-ai.mjs -m pytest apps/ai-engine/tests",
+    "test:ai": "node infrastructure/scripts/run-ai.mjs -m pytest apps/intelligence/tests",
     "test:e2e": "playwright test",
     "test:db": "supabase test db",
     "format": "prettier --write .",
