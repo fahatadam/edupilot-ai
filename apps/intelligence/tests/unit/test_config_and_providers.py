@@ -3,7 +3,7 @@ import pytest
 from openai import APIConnectionError
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.core.constants import (
     PLACEHOLDER_OPENAI_API_KEY,
     PLACEHOLDER_OPENAI_MODEL,
@@ -12,6 +12,8 @@ from app.core.constants import (
 from app.core.exceptions import ProviderNotConfigured, ProviderUnavailable
 from app.providers.adapters.openai import OpenAIProvider
 from app.providers.factory import build_provider, is_provider_configured
+
+VALID_SECRET = "unit-test-internal-secret-0123456789abcdef"
 
 
 @pytest.mark.parametrize(
@@ -23,9 +25,84 @@ def test_configuration_rejects_weak_or_placeholder_internal_secret(secret: str) 
         Settings(_env_file=None, ai_engine_shared_secret=secret)
 
 
-def test_production_configuration_requires_internal_secret() -> None:
+@pytest.mark.parametrize("env", ["staging", "production"])
+def test_deployed_configuration_requires_internal_secret(env: str) -> None:
     with pytest.raises(ValidationError):
-        Settings(_env_file=None, app_env="production", ai_engine_shared_secret=None)
+        Settings(_env_file=None, app_env=env, ai_engine_shared_secret=None)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("env", ["staging", "production"])
+def test_deployed_configuration_rejects_debug_mode(env: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            app_env=env,  # type: ignore[arg-type]
+            app_debug=True,
+            ai_engine_shared_secret=VALID_SECRET,
+        )
+
+
+@pytest.mark.parametrize("env", ["staging", "production"])
+def test_deployed_configuration_requires_json_logs(env: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            app_env=env,  # type: ignore[arg-type]
+            log_format="text",
+            ai_engine_shared_secret=VALID_SECRET,
+        )
+
+
+def test_development_and_test_settings_defaults_and_docs_policy() -> None:
+    dev = Settings(_env_file=None, app_env="development")
+    assert dev.expose_docs is True
+    assert dev.host == "127.0.0.1"
+    assert dev.model_provider == "disabled"
+    assert dev.gemini_api_key is None
+
+    prod = Settings(
+        _env_file=None,
+        app_env="production",
+        ai_engine_shared_secret=VALID_SECRET,
+    )
+    assert prod.expose_docs is False
+    assert prod.app_debug is False
+    assert prod.log_format == "json"
+
+
+def test_secrets_are_masked_in_representations_and_safe_summary() -> None:
+    openai_secret = "sk-fake-unit-test-secret-value-987654"
+    gemini_secret = "AIzaFakeUnitTestSecretValue123456"
+    settings = Settings(
+        _env_file=None,
+        app_env="test",
+        ai_engine_shared_secret=VALID_SECRET,
+        openai_api_key=openai_secret,
+        gemini_api_key=gemini_secret,
+    )
+    rendered = f"{settings!r} {settings!s} {settings.safe_summary()}"
+    for raw in (VALID_SECRET, openai_secret, gemini_secret):
+        assert raw not in rendered
+
+
+def test_get_settings_error_does_not_echo_secret_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    leaked = "short-secret-never-echo"
+    monkeypatch.setenv("AI_ENGINE_SHARED_SECRET", leaked)
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(RuntimeError) as exc_info:
+            get_settings()
+        assert leaked not in str(exc_info.value)
+    finally:
+        get_settings.cache_clear()
+
+
+def test_allowed_hosts_parsing() -> None:
+    settings = Settings(
+        _env_file=None,
+        ALLOWED_HOSTS=" ai-engine , intelligence.internal , ",
+    )
+    assert settings.allowed_hosts == ["ai-engine", "intelligence.internal"]
 
 
 def test_disabled_provider_fails_explicitly() -> None:

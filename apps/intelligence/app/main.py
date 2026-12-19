@@ -4,32 +4,43 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 
 from app.api.router import router
-from app.core.config import get_settings
-from app.core.constants import SERVICE_TITLE, SERVICE_VERSION
+from app.core.config import Settings, get_settings
+from app.core.constants import SECURITY_HEADERS
 from app.core.exceptions import ProviderNotConfigured, ProviderUnavailable
 from app.core.lifecycle import lifespan
 from app.core.logging import configure_logging
 from app.core.payload_limit import PayloadLimitMiddleware, resolve_request_id
 
-settings = get_settings()
-logger = configure_logging(settings.log_level)
+_DEFAULT_SETTINGS = get_settings()
+logger = configure_logging(_DEFAULT_SETTINGS.log_level, _DEFAULT_SETTINGS.log_format)
 
 
-def create_app() -> FastAPI:
-    """Create and configure the EduPilot AI Intelligence FastAPI application."""
+def create_app(settings_override: Settings | None = None) -> FastAPI:
+    """Create and configure the EduPilot AI Intelligence FastAPI application.
+
+    CORS is intentionally omitted because this service accepts internal server-to-server
+    traffic from NestJS only, never direct browser requests.
+    """
+    active = settings_override or _DEFAULT_SETTINGS
+    if settings_override is not None:
+        configure_logging(active.log_level, active.log_format)
     application = FastAPI(
-        title=SERVICE_TITLE,
-        version=SERVICE_VERSION,
-        docs_url="/docs" if settings.app_env != "production" else None,
+        title=active.app_name,
+        version=active.app_version,
+        debug=active.app_debug,
+        docs_url="/docs" if active.expose_docs else None,
         redoc_url=None,
-        openapi_url="/openapi.json" if settings.app_env != "production" else None,
+        openapi_url="/openapi.json" if active.expose_docs else None,
         lifespan=lifespan,
     )
+    if settings_override is not None:
+        application.dependency_overrides[get_settings] = lambda: active
     application.include_router(router)
-    _register_middleware(application)
+    _register_middleware(application, active)
     _register_exception_handlers(application)
     return application
 
@@ -44,12 +55,13 @@ def _failure(request: Request, status: int, code: str, message: str) -> JSONResp
                 "requestId": getattr(request.state, "request_id", "unavailable"),
             }
         },
+        headers=SECURITY_HEADERS,
     )
 
 
-def _register_middleware(application: FastAPI) -> None:
+def _register_middleware(application: FastAPI, active: Settings) -> None:
     @application.middleware("http")
-    async def correlation(
+    async def correlation_and_headers(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         request_id = resolve_request_id(request.headers.get("x-request-id"))
@@ -58,11 +70,12 @@ def _register_middleware(application: FastAPI) -> None:
         response: Response
         try:
             response = await call_next(request)
-        except Exception:  # noqa: BLE001 - boundary errors must not reveal private prompts.
+        except Exception:  # noqa: BLE001 - boundary errors must not reveal private prompts or secrets.
             logger.error("unhandled_error")
             response = _failure(request, 500, "INTERNAL_ERROR", "An unexpected error occurred.")
         response.headers["X-Request-Id"] = request_id
-        response.headers["X-Content-Type-Options"] = "nosniff"
+        for header_name, header_value in SECURITY_HEADERS.items():
+            response.headers[header_name] = header_value
         logger.info(
             "http_request",
             extra={
@@ -74,7 +87,9 @@ def _register_middleware(application: FastAPI) -> None:
         )
         return response
 
-    application.add_middleware(PayloadLimitMiddleware, max_bytes=settings.max_request_bytes)
+    application.add_middleware(PayloadLimitMiddleware, max_bytes=active.max_request_bytes)
+    if active.allowed_hosts:
+        application.add_middleware(TrustedHostMiddleware, allowed_hosts=active.allowed_hosts)
 
 
 def _register_exception_handlers(application: FastAPI) -> None:
