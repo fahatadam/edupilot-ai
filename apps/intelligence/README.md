@@ -28,12 +28,19 @@ uv sync --frozen --extra dev
 
 Copy `.env.example` to `.env` inside `apps/intelligence/`:
 
-- `AI_ENGINE_SHARED_SECRET`: Unique random secret (≥32 chars) matching NestJS. Placeholders and whitespace are rejected.
+- `APP_NAME` / `APP_VERSION` / `APP_ENV` (`development` | `test` | `staging` | `production`) / `APP_DEBUG` (must be `false` in staging/production).
+- `HOST` (`127.0.0.1` locally; containers bind `0.0.0.0`) / `PORT` (default `8000`).
+- `API_DOCS_ENABLED`: Optional override (defaults to `true` in dev/test, `false` in staging/production).
+- `AI_ENGINE_SHARED_SECRET`: Unique random secret (≥32 chars) matching NestJS. Mandatory in staging/production; placeholders and whitespace are rejected.
 - `MODEL_PROVIDER`: `disabled` (safe default), `openai` (implemented optional adapter), or `gemini` (structural placeholder — returns `503 PROVIDER_NOT_CONFIGURED`).
 - `OPENAI_API_KEY` / `OPENAI_MODEL`: Required only when `MODEL_PROVIDER=openai`.
 - `GEMINI_API_KEY` / `GEMINI_MODEL`: Reserved placeholders for the upcoming Gemini adapter.
 - `MODEL_TIMEOUT_SECONDS`: Bounded upstream timeout (`1..50`, default `45`).
+- `LOG_LEVEL` (`INFO` default; external SDK/HTTP loggers pinned to `WARNING`) / `LOG_FORMAT` (`json` default; must be `json` in staging/production).
 - `MAX_REQUEST_BYTES`: Streamed request size cap (default `1,000,000` bytes).
+- `ALLOWED_HOSTS`: Optional comma-separated `TrustedHostMiddleware` allowlist (recommended in staging/production).
+
+See [SECURITY.md](./SECURITY.md) for secret-handling rules, rotation procedures, and how to report suspected exposure.
 
 `Settings` loads `apps/intelligence/.env` relative to the package directory, regardless of caller working directory.
 
