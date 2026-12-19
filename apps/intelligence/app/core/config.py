@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     openai_model: str | None = None
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None
+    ai_default_temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    ai_default_max_output_tokens: int | None = Field(default=None, ge=1, le=65_536)
     model_timeout_seconds: float = Field(default=45, ge=1, le=50)
 
     @property
@@ -105,6 +107,8 @@ class Settings(BaseSettings):
                 and self.ai_engine_shared_secret.get_secret_value().strip()
             ),
             "model_provider": self.model_provider,
+            "ai_default_temperature": self.ai_default_temperature,
+            "ai_default_max_output_tokens": self.ai_default_max_output_tokens,
             "model_timeout_seconds": self.model_timeout_seconds,
         }
 

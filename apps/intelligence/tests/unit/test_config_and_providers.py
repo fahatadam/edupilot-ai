@@ -124,6 +124,33 @@ def test_gemini_placeholder_fails_explicitly() -> None:
         build_provider(settings)
 
 
+def test_gemini_sdk_is_importable_without_network_calls() -> None:
+    from google import genai
+    from google.genai import types
+
+    assert hasattr(genai, "Client")
+    assert hasattr(types, "GenerateContentConfig")
+
+
+def test_generation_defaults_validation() -> None:
+    defaults = Settings(_env_file=None)
+    assert defaults.ai_default_temperature == 0.7
+    assert defaults.ai_default_max_output_tokens is None
+
+    configured = Settings(
+        _env_file=None,
+        ai_default_temperature=0.2,
+        ai_default_max_output_tokens=2048,
+    )
+    assert configured.ai_default_temperature == 0.2
+    assert configured.ai_default_max_output_tokens == 2048
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ai_default_temperature=2.5)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ai_default_max_output_tokens=0)
+
+
 @pytest.mark.parametrize(
     ("api_key", "model"),
     [
