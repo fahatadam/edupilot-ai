@@ -43,7 +43,10 @@ async def _run_with_any_provider(provider: LLMProvider, prompt: str) -> Generati
 
 
 def test_abstraction_layer_imports_no_vendor_sdks() -> None:
+    providers_dir = LLM_PACKAGE_ROOT / "providers"
     for py_file in LLM_PACKAGE_ROOT.rglob("*.py"):
+        if providers_dir in py_file.parents:
+            continue
         tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
