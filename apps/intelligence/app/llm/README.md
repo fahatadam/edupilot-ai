@@ -1,0 +1,91 @@
+# LLM Provider Abstraction Layer (`app/llm`)
+
+> **Status:** Implemented & Tested (Task 02)
+> **Scope:** Provider-independent interfaces, contracts, capabilities, metadata, and error categories. Contains **zero** vendor SDK imports.
+
+---
+
+## 1. Architecture Overview
+
+```text
+app/llm/
+├── __init__.py                        # Public re-exports
+├── interfaces/provider.py             # LLMProvider (@runtime_checkable Protocol)
+├── contracts/
+│   ├── generation.py                  # GenerationRequest, GenerationResponse, ChatMessage, GenerationConfig, TokenUsage, FinishReason
+│   ├── streaming.py                   # StreamEventType, StreamEvent
+│   ├── structured_output.py           # StructuredOutputFormat, StructuredOutputSpec, StructuredOutputResponse
+│   └── model.py                       # ModelStatus, ModelMetadata
+├── capabilities/definitions.py        # ProviderCapability, CapabilitySupport, ProviderCapabilities
+└── exceptions/provider.py             # ProviderErrorCategory & sanitized ProviderError hierarchy
+```
+
+---
+
+## 2. Design Decision: `typing.Protocol` vs. `abc.ABC`
+
+Selected **`@runtime_checkable class LLMProvider(Protocol)`** over `abc.ABC` because:
+
+1. Matches the repository's existing `app/providers/base.py` convention (`ModelProvider` Protocol).
+2. Avoids forced inheritance hierarchies and accidental shared mutable state across unrelated vendors (Gemini, OpenAI, local models, test doubles).
+3. Enforces full static verification under strict `mypy`, while `@runtime_checkable` allows runtime conformance checks (`isinstance(adapter, LLMProvider)`).
+4. Keeps adapters decoupled and easy to mock without stubbing abstract base helpers.
+
+---
+
+## 3. Contract Summary
+
+- **Text Generation:** `async def generate(request: GenerationRequest) -> GenerationResponse`
+  - Separates `system_instruction` from `history` (`user`/`assistant` only — `system` role forbidden inside history) and `prompt`.
+  - Translates vendor finishes into `FinishReason` and token counts into optional `TokenUsage`.
+- **Streaming:** `def stream(request: GenerationRequest) -> AsyncIterator[StreamEvent]`
+  - Emits normalized lifecycle events: `STARTED`, `TEXT_DELTA`, `COMPLETED`, `ERROR`.
+  - Adapters must clean up underlying streams on cancellation (`GeneratorExit` / `CancelledError`).
+- **Structured Output:** `async def generate_structured(request, output_spec) -> StructuredOutputResponse`
+  - Explicitly supports `JSON_OBJECT` and `JSON_SCHEMA`. Unsupported providers raise `UnsupportedCapabilityError`.
+- **Capabilities:** Tri-state `CapabilitySupport` (`SUPPORTED`, `UNSUPPORTED`, `UNKNOWN`). Omitted capabilities default to **`UNKNOWN`**, never assumed supported.
+- **Model Metadata:** `ModelMetadata` carries `model_id`, `provider_id`, `display_name`, optional `context_window_tokens` / `max_output_tokens`, `capabilities`, `status`, and extensible `metadata`.
+- **Error Boundaries:** `ProviderError` subclasses map vendor failures into 8 normalized `ProviderErrorCategory` values with explicit `retryable` flags and sanitized messages (never leaking keys or prompts).
+
+---
+
+## 4. Minimal Usage Example (Consumer Code)
+
+```python
+from app.llm import GenerationConfig, GenerationRequest, LLMProvider
+
+
+async def explain(provider: LLMProvider, question: str) -> str:
+    response = await provider.generate(
+        GenerationRequest(
+            prompt=question,
+            system_instruction="Explain clearly for university students.",
+            config=GenerationConfig(temperature=0.4, max_output_tokens=1024),
+        )
+    )
+    return response.content
+```
+
+---
+
+## 5. Error Translation Guide for Future Adapters
+
+| Upstream Failure                           | Translated `app/llm` Exception   | Retryable? |
+| :----------------------------------------- | :------------------------------- | :--------: |
+| Invalid input / prompt limit exceeded      | `InvalidGenerationRequestError`  |     No     |
+| Requested feature unsupported by model     | `UnsupportedCapabilityError`     |     No     |
+| Missing/placeholder API key or model ID    | `InvalidModelConfigurationError` |     No     |
+| Upstream `401`/`403` auth rejection        | `ProviderAuthenticationError`    |     No     |
+| Upstream `429` quota / rate limit          | `ProviderRateLimitError`         |    Yes     |
+| Request / read timeout                     | `ProviderTimeoutError`           |    Yes     |
+| Upstream `5xx` / transport error           | `ProviderExecutionError`         |    Yes     |
+| Empty, malformed, or schema-invalid output | `InvalidProviderResponseError`   |     No     |
+
+---
+
+## 6. How Subsequent Tasks Consume This Layer
+
+- **Phase 1 compatibility:** Existing `app/providers/` (`ModelProvider`, `OpenAIProvider`, `AgentOrchestrator`, `IntelligenceService`) and `app/core/exceptions.py` remain completely intact.
+- **Task 03 (Google Gemini Provider Adapter):** Implement `GeminiProvider` conforming to `LLMProvider` using `google-genai` (`client.aio`), translating `GenerateContentConfig`, `usage_metadata`, streaming chunks, and `google.genai.errors.APIError` into these contracts.
+- **Task 04 (Centralized LLM Manager):** Build provider registration, lifecycle management, capability gating, and routing strictly on top of `LLMProvider`, `ProviderCapabilities`, and `ModelMetadata`.
+- **Task 08 / 09 / 10:** Streaming FastAPI endpoints, structured-output validation/tool execution, and retries/circuit-breakers build directly on `StreamEvent`, `StructuredOutputSpec`, and `ProviderError.retryable`.
