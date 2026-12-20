@@ -232,6 +232,13 @@ def chunk_to_stream_event(chunk: Any, *, model: str) -> StreamEvent | None:
     )
 
 
+def _is_api_key_invalid_error(error: errors.APIError) -> bool:
+    details = getattr(error, "details", None)
+    serialized = str(details or "") + " " + str(getattr(error, "message", "") or "")
+    upper = serialized.upper()
+    return "API_KEY_INVALID" in upper or "API KEY NOT VALID" in upper
+
+
 def translate_gemini_error(error: Exception) -> ProviderError:
     """Translate Gemini SDK, timeout, and transport errors into sanitized ProviderErrors."""
     if isinstance(error, ProviderError):
@@ -243,7 +250,7 @@ def translate_gemini_error(error: Exception) -> ProviderError:
         )
     if isinstance(error, errors.APIError):
         code = getattr(error, "code", None)
-        if code in (401, 403):
+        if code in (401, 403) or (code == 400 and _is_api_key_invalid_error(error)):
             return ProviderAuthenticationError(
                 "Gemini authentication or permission check failed.",
                 provider_id=GEMINI_PROVIDER_ID,

@@ -38,6 +38,28 @@ _UNKNOWN_MODEL_CAPABILITIES = ProviderCapabilities(
 )
 
 _VERIFIED_MODELS: dict[str, ModelMetadata] = {
+    "gemini-3.5-flash-lite": ModelMetadata(
+        model_id="gemini-3.5-flash-lite",
+        provider_id=GEMINI_PROVIDER_ID,
+        display_name="Gemini 3.5 Flash Lite",
+        description="Low-latency, cost-efficient model recommended by Google for new developer accounts.",
+        context_window_tokens=1_048_576,
+        max_output_tokens=65_536,
+        capabilities=GEMINI_PROVIDER_CAPABILITIES,
+        status=ModelStatus.AVAILABLE,
+        metadata={"source": "verified_gemini_models_api"},
+    ),
+    "gemini-3.5-flash": ModelMetadata(
+        model_id="gemini-3.5-flash",
+        provider_id=GEMINI_PROVIDER_ID,
+        display_name="Gemini 3.5 Flash",
+        description="Fast general-purpose multimodal model for academic Q&A and tutoring.",
+        context_window_tokens=1_048_576,
+        max_output_tokens=65_536,
+        capabilities=GEMINI_PROVIDER_CAPABILITIES,
+        status=ModelStatus.AVAILABLE,
+        metadata={"source": "verified_gemini_models_api"},
+    ),
     "gemini-2.5-flash": ModelMetadata(
         model_id="gemini-2.5-flash",
         provider_id=GEMINI_PROVIDER_ID,

@@ -23,10 +23,21 @@ from app.llm import (
 )
 from app.llm.providers.gemini import GeminiProvider
 
-_ENABLED = os.getenv("RUN_LIVE_GEMINI_TESTS") == "1" and bool(os.getenv("GEMINI_API_KEY"))
+
+def _live_gemini_enabled() -> bool:
+    if os.getenv("RUN_LIVE_GEMINI_TESTS") != "1":
+        return False
+    if os.getenv("GEMINI_API_KEY"):
+        return True
+    try:
+        key = get_settings().gemini_api_key
+        return bool(key and key.get_secret_value().strip())
+    except RuntimeError:
+        return False
+
 
 pytestmark = pytest.mark.skipif(
-    not _ENABLED,
+    not _live_gemini_enabled(),
     reason="Opt-in live Gemini tests require RUN_LIVE_GEMINI_TESTS=1 and GEMINI_API_KEY.",
 )
 

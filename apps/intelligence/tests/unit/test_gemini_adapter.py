@@ -175,6 +175,11 @@ def test_create_gemini_client_sets_timeout_ms_and_single_attempt() -> None:
 
 
 def test_model_metadata_verified_vs_unknown_custom_model() -> None:
+    flash_35 = get_gemini_model_metadata("gemini-3.5-flash-lite")
+    assert flash_35.status is ModelStatus.AVAILABLE
+    assert flash_35.context_window_tokens == 1_048_576
+    assert flash_35.max_output_tokens == 65_536
+
     flash = get_gemini_model_metadata("gemini-2.5-flash")
     assert flash.status is ModelStatus.AVAILABLE
     assert flash.context_window_tokens == 1_048_576
@@ -375,4 +380,21 @@ def test_translate_gemini_api_errors_sanitized(
     translated = translate_gemini_error(err)
     assert isinstance(translated, expected_cls)
     assert translated.retryable is retryable
+    assert FAKE_KEY not in translated.message
+
+
+def test_translate_google_400_api_key_invalid_to_auth_error() -> None:
+    err = errors.APIError(
+        400,
+        {
+            "error": {
+                "code": 400,
+                "message": f"API key not valid. {FAKE_KEY}",
+                "details": [{"reason": "API_KEY_INVALID"}],
+            }
+        },
+    )
+    translated = translate_gemini_error(err)
+    assert isinstance(translated, ProviderAuthenticationError)
+    assert translated.retryable is False
     assert FAKE_KEY not in translated.message

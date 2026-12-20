@@ -1,6 +1,6 @@
 # Google Gemini Provider Adapter (`app/llm/providers/gemini`)
 
-> **Status:** Implemented & Unit/Mock-Tested (Task 03) — **Live API calls NOT executed in sandbox** (no local `GEMINI_API_KEY` configured).
+> **Status:** Implemented, Unit/Mock-Tested & Live-Verified against Google Gemini (`gemini-3.5-flash-lite`) (Task 03)
 > **SDK:** `google-genai>=3.12,<4` (verified installed: **`3.12.0`**)
 > **Interface:** Implements Task 02 `@runtime_checkable LLMProvider` Protocol (`app/llm/interfaces/provider.py`).
 
@@ -8,12 +8,12 @@
 
 ## 1. Architecture & File Responsibilities
 
-| File              | Responsibility                                                                                                                                                                        |
-| :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `adapter.py`      | `GeminiProvider` implementing `LLMProvider` (`generate`, `stream`, `generate_structured`, `capabilities`, `get_model_metadata`). Supports injected SDK clients or per-call lifecycle. |
-| `client.py`       | `validate_gemini_settings()`, `create_gemini_client()` (`timeout` in ms, `HttpRetryOptions(attempts=1)`), and `close_gemini_async_client()`.                                          |
-| `mapping.py`      | Pure contract translation: `GenerationRequest` → `Content`/`GenerateContentConfig`, `FinishReason`, `TokenUsage`, response/chunk normalization, and sanitized `APIError` translation. |
-| `capabilities.py` | Verified provider-level capabilities and model metadata (`gemini-2.5-flash`, `gemini-2.5-pro`); custom/unverified model IDs honestly report `ModelStatus.UNKNOWN`.                    |
+| File              | Responsibility                                                                                                                                                                                                  |
+| :---------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adapter.py`      | `GeminiProvider` implementing `LLMProvider` (`generate`, `stream`, `generate_structured`, `capabilities`, `get_model_metadata`). Supports injected SDK clients or per-call lifecycle.                           |
+| `client.py`       | `validate_gemini_settings()`, `create_gemini_client()` (`timeout` in ms, `HttpRetryOptions(attempts=1)`), and `close_gemini_async_client()`.                                                                    |
+| `mapping.py`      | Pure contract translation: `GenerationRequest` → `Content`/`GenerateContentConfig`, `FinishReason`, `TokenUsage`, response/chunk normalization, and sanitized `APIError` translation.                           |
+| `capabilities.py` | Verified provider-level capabilities and model metadata (`gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-2.5-flash`, `gemini-2.5-pro`); custom/unverified model IDs honestly report `ModelStatus.UNKNOWN`. |
 
 ---
 
@@ -44,15 +44,15 @@ See [docs/ai/gemini-setup.md](../../../../../../docs/ai/gemini-setup.md) and [ap
 
 ## 4. Error Translation
 
-| Gemini / Transport Failure               | Normalized Error                 | Retryable? |
-| :--------------------------------------- | :------------------------------- | :--------: |
-| Missing/placeholder API key or model     | `InvalidModelConfigurationError` |     No     |
-| HTTP `401` / `403`                       | `ProviderAuthenticationError`    |     No     |
-| HTTP `400` / `404`                       | `InvalidGenerationRequestError`  |     No     |
-| HTTP `429`                               | `ProviderRateLimitError`         |    Yes     |
-| HTTP `408` / `504` / `TimeoutError`      | `ProviderTimeoutError`           |    Yes     |
-| HTTP `5xx` / other SDK/transport errors  | `ProviderExecutionError`         |    Yes     |
-| Empty, blocked, or invalid JSON response | `InvalidProviderResponseError`   |     No     |
+| Gemini / Transport Failure                 | Normalized Error                 | Retryable? |
+| :----------------------------------------- | :------------------------------- | :--------: |
+| Missing/placeholder API key or model       | `InvalidModelConfigurationError` |     No     |
+| HTTP `401` / `403` / `400 API_KEY_INVALID` | `ProviderAuthenticationError`    |     No     |
+| HTTP `400` / `404`                         | `InvalidGenerationRequestError`  |     No     |
+| HTTP `429`                                 | `ProviderRateLimitError`         |    Yes     |
+| HTTP `408` / `504` / `TimeoutError`        | `ProviderTimeoutError`           |    Yes     |
+| HTTP `5xx` / other SDK/transport errors    | `ProviderExecutionError`         |    Yes     |
+| Empty, blocked, or invalid JSON response   | `InvalidProviderResponseError`   |     No     |
 
 Raw `response_json`, API keys, and prompt contents are **never** included in translated error messages. Original exceptions are chained internally via `raise ... from error`.
 
@@ -72,7 +72,7 @@ Opt-in real Gemini API integration tests (requires your own key; never commit it
 # Windows PowerShell
 $env:RUN_LIVE_GEMINI_TESTS="1"
 $env:GEMINI_API_KEY="<your-key>"
-$env:GEMINI_MODEL="gemini-2.5-flash"
+$env:GEMINI_MODEL="gemini-3.5-flash-lite"
 apps/intelligence/.venv/Scripts/python.exe -m pytest apps/intelligence/tests/integration/test_gemini_live.py -v
 ```
 
