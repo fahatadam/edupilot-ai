@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 
 from app.core.config import Settings
@@ -193,3 +193,19 @@ class GeminiProvider:
         finally:
             if owns_client:
                 await close_gemini_async_client(client)
+
+
+def create_managed_gemini_provider(
+    settings: Settings,
+    *,
+    client: Any | None = None,
+) -> tuple[GeminiProvider, Callable[[], Awaitable[None]]]:
+    """Create a GeminiProvider sharing one SDK client across requests plus an async shutdown hook."""
+    config = validate_gemini_settings(settings)
+    shared_client = client if client is not None else create_gemini_client(config)
+    provider = GeminiProvider(config, client=shared_client)
+
+    async def _shutdown() -> None:
+        await close_gemini_async_client(shared_client)
+
+    return provider, _shutdown

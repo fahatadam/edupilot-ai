@@ -25,6 +25,18 @@ class GeminiClientConfig:
     default_max_output_tokens: int | None
 
 
+def is_gemini_configured(settings: Settings) -> bool:
+    """Return True when non-placeholder Gemini API key and model settings are present."""
+    raw_key = settings.gemini_api_key.get_secret_value().strip() if settings.gemini_api_key else ""
+    raw_model = settings.gemini_model.strip() if settings.gemini_model else ""
+    return bool(
+        raw_key
+        and raw_key != PLACEHOLDER_GEMINI_API_KEY
+        and raw_model
+        and raw_model != PLACEHOLDER_GEMINI_MODEL
+    )
+
+
 def validate_gemini_settings(settings: Settings) -> GeminiClientConfig:
     """Validate required Gemini configuration without echoing any secret values."""
     raw_key = settings.gemini_api_key.get_secret_value().strip() if settings.gemini_api_key else ""

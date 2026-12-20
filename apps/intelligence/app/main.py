@@ -11,15 +11,31 @@ from app.api.router import router
 from app.core.config import Settings, get_settings
 from app.core.constants import SECURITY_HEADERS
 from app.core.exceptions import ProviderNotConfigured, ProviderUnavailable
-from app.core.lifecycle import lifespan
+from app.core.lifecycle import build_lifespan
 from app.core.logging import configure_logging
 from app.core.payload_limit import PayloadLimitMiddleware, resolve_request_id
+from app.llm.exceptions import ProviderError, ProviderErrorCategory
+from app.llm.manager import LLMManager
 
 _DEFAULT_SETTINGS = get_settings()
 logger = configure_logging(_DEFAULT_SETTINGS.log_level, _DEFAULT_SETTINGS.log_format)
 
+_PROVIDER_ERROR_CODES: dict[ProviderErrorCategory, str] = {
+    ProviderErrorCategory.INVALID_CONFIGURATION: "PROVIDER_NOT_CONFIGURED",
+    ProviderErrorCategory.INVALID_REQUEST: "INVALID_INPUT",
+    ProviderErrorCategory.UNSUPPORTED_CAPABILITY: "UNSUPPORTED_CAPABILITY",
+    ProviderErrorCategory.TIMEOUT: "PROVIDER_TIMEOUT",
+    ProviderErrorCategory.RATE_LIMITED: "PROVIDER_RATE_LIMITED",
+    ProviderErrorCategory.AUTHENTICATION_FAILED: "PROVIDER_UNAVAILABLE",
+    ProviderErrorCategory.PROVIDER_FAILURE: "PROVIDER_UNAVAILABLE",
+    ProviderErrorCategory.INVALID_RESPONSE: "PROVIDER_UNAVAILABLE",
+}
 
-def create_app(settings_override: Settings | None = None) -> FastAPI:
+
+def create_app(
+    settings_override: Settings | None = None,
+    llm_manager_override: LLMManager | None = None,
+) -> FastAPI:
     """Create and configure the EduPilot AI Intelligence FastAPI application.
 
     CORS is intentionally omitted because this service accepts internal server-to-server
@@ -35,7 +51,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         docs_url="/docs" if active.expose_docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if active.expose_docs else None,
-        lifespan=lifespan,
+        lifespan=build_lifespan(active, llm_manager_override),
     )
     if settings_override is not None:
         application.dependency_overrides[get_settings] = lambda: active
@@ -119,6 +135,12 @@ def _register_exception_handlers(application: FastAPI) -> None:
         return _failure(
             request, 502, "PROVIDER_UNAVAILABLE", "Model generation is temporarily unavailable."
         )
+
+    @application.exception_handler(ProviderError)
+    async def llm_provider_error(request: Request, error: ProviderError) -> JSONResponse:
+        status = error.status_code or 502
+        code = _PROVIDER_ERROR_CODES.get(error.category, "PROVIDER_UNAVAILABLE")
+        return _failure(request, status, code, error.message)
 
     @application.exception_handler(Exception)
     async def unexpected(request: Request, error: Exception) -> JSONResponse:

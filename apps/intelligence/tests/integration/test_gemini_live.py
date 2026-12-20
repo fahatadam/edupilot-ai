@@ -20,8 +20,9 @@ from app.llm import (
     StreamEventType,
     StructuredOutputFormat,
     StructuredOutputSpec,
+    build_llm_manager,
 )
-from app.llm.providers.gemini import GeminiProvider
+from app.llm.providers.gemini import GEMINI_PROVIDER_ID, GeminiProvider
 
 
 def _live_gemini_enabled() -> bool:
@@ -97,3 +98,23 @@ async def test_live_gemini_structured_output() -> None:
     )
     assert isinstance(result.parsed, dict)
     assert "status" in result.parsed
+
+
+@pytest.mark.asyncio
+async def test_live_gemini_via_centralized_llm_manager() -> None:
+    get_settings.cache_clear()
+    settings = get_settings().model_copy(update={"model_provider": "gemini"})
+    manager = build_llm_manager(settings)
+    await manager.startup(strict=True)
+    try:
+        assert manager.is_provider_ready(GEMINI_PROVIDER_ID) is True
+        result = await manager.generate(
+            GenerationRequest(
+                prompt="Reply with the single word: READY",
+                config=GenerationConfig(temperature=0.0, max_output_tokens=32),
+            )
+        )
+        assert result.provider == GEMINI_PROVIDER_ID
+        assert result.content.strip()
+    finally:
+        await manager.shutdown()
