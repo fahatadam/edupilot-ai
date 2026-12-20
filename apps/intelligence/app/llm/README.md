@@ -1,7 +1,7 @@
 # LLM Provider Abstraction Layer (`app/llm`)
 
-> **Status:** Implemented & Tested (Tasks 02–04)
-> **Scope:** Provider-independent interfaces, contracts, capabilities, metadata, error categories, and centralized `LLMManager` gateway. Shared modules contain **zero** vendor SDK imports.
+> **Status:** Implemented & Tested (Tasks 02–05)
+> **Scope:** Provider-independent interfaces, unified Pydantic v2 request/response contracts, capabilities, metadata, error categories, and centralized `LLMManager` gateway. Shared modules contain **zero** vendor SDK imports.
 
 ---
 
@@ -11,10 +11,17 @@
 app/llm/
 ├── __init__.py                        # Public re-exports
 ├── interfaces/provider.py             # LLMProvider (@runtime_checkable Protocol)
-├── contracts/
-│   ├── generation.py                  # GenerationRequest, GenerationResponse, ChatMessage, GenerationConfig, TokenUsage, FinishReason
+├── contracts/                         # Unified Pydantic v2 schemas (see contracts/README.md)
+│   ├── common.py                      # CONTRACT_SCHEMA_VERSION, ID regexes, JSON-safety & secret-key guards
+│   ├── enums.py                       # MessageRole, FinishReason, ResponseFormatType, StructuredValidationStatus, ...
+│   ├── messages.py                    # LLMMessage, ChatMessage, conversation sequence validation
+│   ├── configuration.py               # GenerationConfig (tuning bounds + explicit field tracking)
+│   ├── generation.py                  # GenerationRequest
+│   ├── responses.py                   # GenerationResponse
+│   ├── usage.py                       # TokenUsage (prompt/completion/total/cached/reasoning invariants)
+│   ├── metadata.py                    # ResponseMetadata
+│   ├── structured_output.py           # StructuredOutputSpec, StructuredOutputResponse, JSON Schema validators
 │   ├── streaming.py                   # StreamEventType, StreamEvent
-│   ├── structured_output.py           # StructuredOutputFormat, StructuredOutputSpec, StructuredOutputResponse
 │   └── model.py                       # ModelStatus, ModelMetadata
 ├── capabilities/definitions.py        # ProviderCapability, CapabilitySupport, ProviderCapabilities
 ├── exceptions/provider.py             # ProviderErrorCategory & sanitized ProviderError hierarchy
@@ -91,4 +98,5 @@ async def explain(provider: LLMProvider, question: str) -> str:
 - **Phase 1 compatibility:** Existing `app/providers/` (`ModelProvider`, `OpenAIProvider`, `AgentOrchestrator`, `IntelligenceService`) and `app/core/exceptions.py` remain completely intact.
 - **Task 03 (Google Gemini Provider Adapter):** Implemented `GeminiProvider` under `app/llm/providers/gemini/` conforming to `LLMProvider` using `google-genai` (`client.aio`), plus `create_managed_gemini_provider` for shared lifespan pooling.
 - **Task 04 (Centralized LLM Manager):** Implemented `LLMManager`, `ProviderRegistry`, `ProviderModelResolver`, and FastAPI lifespan DI (`get_llm_manager`) under `app/llm/manager/` and `app/llm/dependencies.py` (see [manager/README.md](manager/README.md)).
+- **Task 05 (Unified Request and Response Schemas):** Expanded and hardened `app/llm/contracts/` into a modular, JSON-safe, secret-guarded Pydantic v2 contract system with cross-provider interoperability tests and JSON examples (see [contracts/README.md](contracts/README.md)).
 - **Task 08 / 09 / 10:** Streaming FastAPI endpoints, structured-output validation/tool execution, and retries/circuit-breakers build directly on `StreamEvent`, `StructuredOutputSpec`, and `ProviderError.retryable`.

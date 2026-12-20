@@ -12,12 +12,15 @@ from app.llm.contracts import (
     GenerationRequest,
     GenerationResponse,
     MessageRole,
+    ResponseFormatType,
     StreamEvent,
     StreamEventType,
     StructuredOutputFormat,
     StructuredOutputResponse,
     StructuredOutputSpec,
+    StructuredValidationStatus,
     TokenUsage,
+    validate_parsed_against_json_schema,
 )
 from app.llm.exceptions import (
     InvalidGenerationRequestError,
@@ -58,8 +61,10 @@ def map_finish_reason(raw_reason: object) -> FinishReason:
         return FinishReason.SAFETY
     if name in ("MALFORMED_FUNCTION_CALL", "UNEXPECTED_TOOL_CALL", "TOO_MANY_TOOL_CALLS"):
         return FinishReason.TOOL_CALL
-    if name in ("MALFORMED_RESPONSE", "OTHER"):
+    if name == "MALFORMED_RESPONSE":
         return FinishReason.ERROR
+    if name in ("OTHER", "PAUSE"):
+        return FinishReason.OTHER
     return FinishReason.UNKNOWN
 
 
@@ -71,13 +76,16 @@ def map_usage_metadata(usage: object) -> TokenUsage | None:
     completion = getattr(usage, "candidates_token_count", None)
     total = getattr(usage, "total_token_count", None)
     cached = getattr(usage, "cached_content_token_count", None)
-    if all(value is None for value in (prompt, completion, total, cached)):
+    thoughts = getattr(usage, "thoughts_token_count", None)
+    reasoning = thoughts if isinstance(thoughts, int) and not isinstance(thoughts, bool) else None
+    if all(value is None for value in (prompt, completion, total, cached, reasoning)):
         return None
     return TokenUsage(
         prompt_tokens=prompt,
         completion_tokens=completion,
         total_tokens=total,
         cached_tokens=cached,
+        reasoning_tokens=reasoning,
     )
 
 
@@ -88,6 +96,19 @@ def build_contents(request: GenerationRequest) -> list[types.Content]:
     """
     contents: list[types.Content] = []
     for item in request.history:
+        if item.role is MessageRole.TOOL:
+            contents.append(
+                types.Content(
+                    role="user",
+                    parts=[
+                        types.Part.from_function_response(
+                            name=item.tool_name or "tool_output",
+                            response={"result": item.content, "tool_call_id": item.tool_call_id},
+                        )
+                    ],
+                )
+            )
+            continue
         role = "model" if item.role is MessageRole.ASSISTANT else "user"
         contents.append(types.Content(role=role, parts=[types.Part.from_text(text=item.content)]))
     contents.append(types.Content(role="user", parts=[types.Part.from_text(text=request.prompt)]))
@@ -109,17 +130,20 @@ def build_generation_config(
     )
     stop_sequences = list(cfg.stop_sequences) if cfg.stop_sequences else None
 
+    active_spec = structured_spec if structured_spec is not None else request.structured_output
     response_mime_type: str | None = None
     response_json_schema: dict[str, Any] | None = None
-    if structured_spec is not None:
+    if active_spec is not None:
         response_mime_type = "application/json"
-        if structured_spec.output_format is StructuredOutputFormat.JSON_SCHEMA:
-            if not structured_spec.json_schema:
+        if active_spec.output_format is StructuredOutputFormat.JSON_SCHEMA:
+            if not active_spec.json_schema:
                 raise InvalidGenerationRequestError(
                     "JSON_SCHEMA structured output requires a non-empty json_schema.",
                     provider_id=GEMINI_PROVIDER_ID,
                 )
-            response_json_schema = structured_spec.json_schema
+            response_json_schema = active_spec.json_schema
+    elif cfg.response_format is ResponseFormatType.JSON_OBJECT:
+        response_mime_type = "application/json"
 
     return types.GenerateContentConfig(
         system_instruction=request.system_instruction,
@@ -128,6 +152,9 @@ def build_generation_config(
         top_p=cfg.top_p,
         top_k=cfg.top_k,
         stop_sequences=stop_sequences,
+        presence_penalty=cfg.presence_penalty,
+        frequency_penalty=cfg.frequency_penalty,
+        seed=cfg.seed,
         response_mime_type=response_mime_type,
         response_json_schema=response_json_schema,
     )
@@ -146,6 +173,11 @@ def _extract_response_metadata(response: Any) -> dict[str, object]:
     block_reason = getattr(prompt_feedback, "block_reason", None) if prompt_feedback else None
     if block_reason is not None:
         metadata["block_reason"] = getattr(block_reason, "name", str(block_reason))
+    candidates = getattr(response, "candidates", None) or []
+    if candidates:
+        raw_finish = getattr(candidates[0], "finish_reason", None)
+        if raw_finish is not None:
+            metadata["provider_finish_reason"] = getattr(raw_finish, "name", str(raw_finish))
     return metadata
 
 
@@ -163,12 +195,17 @@ def _extract_text(response: Any) -> str:
     return ""
 
 
-def normalize_generation_response(response: Any, *, model: str) -> GenerationResponse:
+def normalize_generation_response(
+    response: Any,
+    *,
+    model: str,
+    request_id: str | None = None,
+) -> GenerationResponse:
     """Convert a native Gemini GenerateContentResponse into GenerationResponse."""
     finish_reason = _extract_first_finish_reason(response)
     text = _extract_text(response).strip()
     if not text:
-        if finish_reason is FinishReason.SAFETY:
+        if finish_reason.is_safety_related:
             raise InvalidProviderResponseError(
                 "Gemini blocked the response due to safety policies.",
                 provider_id=GEMINI_PROVIDER_ID,
@@ -183,6 +220,7 @@ def normalize_generation_response(response: Any, *, model: str) -> GenerationRes
         model=model,
         finish_reason=finish_reason,
         usage=map_usage_metadata(getattr(response, "usage_metadata", None)),
+        request_id=request_id,
         metadata=_extract_response_metadata(response),
     )
 
@@ -192,9 +230,10 @@ def normalize_structured_response(
     *,
     model: str,
     output_spec: StructuredOutputSpec,
+    request_id: str | None = None,
 ) -> StructuredOutputResponse:
-    """Parse and normalize a structured JSON response from Gemini."""
-    normalized = normalize_generation_response(response, model=model)
+    """Parse, schema-verify, and normalize a structured JSON response from Gemini."""
+    normalized = normalize_generation_response(response, model=model, request_id=request_id)
     try:
         parsed = json.loads(normalized.content)
     except json.JSONDecodeError as error:
@@ -207,6 +246,21 @@ def normalize_structured_response(
             "Gemini structured output must be a JSON object or array.",
             provider_id=GEMINI_PROVIDER_ID,
         )
+
+    validation_status = StructuredValidationStatus.PARSED_UNVALIDATED
+    if (
+        output_spec.output_format is StructuredOutputFormat.JSON_SCHEMA
+        and output_spec.json_schema is not None
+    ):
+        try:
+            validate_parsed_against_json_schema(parsed, output_spec.json_schema)
+        except ValueError as error:
+            raise InvalidProviderResponseError(
+                "Gemini structured output violated the requested JSON Schema.",
+                provider_id=GEMINI_PROVIDER_ID,
+            ) from error
+        validation_status = StructuredValidationStatus.VALIDATED
+
     return StructuredOutputResponse(
         raw_text=normalized.content,
         parsed=parsed,
@@ -215,11 +269,19 @@ def normalize_structured_response(
         output_format=output_spec.output_format,
         finish_reason=normalized.finish_reason,
         usage=normalized.usage,
+        validation_status=validation_status,
+        schema_name=output_spec.schema_name,
+        request_id=request_id,
         metadata=normalized.metadata,
     )
 
 
-def chunk_to_stream_event(chunk: Any, *, model: str) -> StreamEvent | None:
+def chunk_to_stream_event(
+    chunk: Any,
+    *,
+    model: str,
+    request_id: str | None = None,
+) -> StreamEvent | None:
     """Convert a native Gemini stream chunk into a TEXT_DELTA StreamEvent when text exists."""
     delta = _extract_text(chunk)
     if not delta:
@@ -229,6 +291,7 @@ def chunk_to_stream_event(chunk: Any, *, model: str) -> StreamEvent | None:
         provider=GEMINI_PROVIDER_ID,
         model=model,
         delta=delta,
+        request_id=request_id,
     )
 
 

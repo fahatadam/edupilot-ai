@@ -1,81 +1,118 @@
-"""Provider-independent text generation request and response contracts."""
+"""Standardized provider-independent text generation request contract."""
 
-from enum import StrEnum
+from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-
-class MessageRole(StrEnum):
-    """Normalized conversation turn roles (system instructions stay separate)."""
-
-    USER = "user"
-    ASSISTANT = "assistant"
-
-
-class FinishReason(StrEnum):
-    """Normalized completion reasons across LLM providers."""
-
-    STOP = "stop"
-    LENGTH = "length"
-    SAFETY = "safety"
-    TOOL_CALL = "tool_call"
-    ERROR = "error"
-    UNKNOWN = "unknown"
-
-
-class ChatMessage(BaseModel):
-    """Single conversation message inside history (forbids system-role injection)."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
-
-    role: MessageRole
-    content: str = Field(min_length=1, max_length=12_000)
-
-
-class GenerationConfig(BaseModel):
-    """Normalized generation controls independent of vendor SDK config objects."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
-    max_output_tokens: int | None = Field(default=None, ge=1, le=65_536)
-    top_p: float | None = Field(default=None, gt=0.0, le=1.0)
-    top_k: int | None = Field(default=None, ge=1, le=1_000)
-    stop_sequences: tuple[str, ...] = Field(default=(), max_length=16)
-
-
-class TokenUsage(BaseModel):
-    """Normalized token accounting returned when exposed by a provider."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    prompt_tokens: int | None = Field(default=None, ge=0)
-    completion_tokens: int | None = Field(default=None, ge=0)
-    total_tokens: int | None = Field(default=None, ge=0)
-    cached_tokens: int | None = Field(default=None, ge=0)
+from app.llm.contracts.common import (
+    validate_model_identifier,
+    validate_provider_identifier,
+    validate_request_identifier,
+    validate_safe_metadata_dict,
+)
+from app.llm.contracts.configuration import GenerationConfig
+from app.llm.contracts.enums import (
+    FinishReason,
+    MessageRole,
+    ResponseFormatType,
+    StructuredOutputFormat,
+)
+from app.llm.contracts.messages import ChatMessage, validate_conversation_history
+from app.llm.contracts.responses import GenerationResponse
+from app.llm.contracts.structured_output import StructuredOutputSpec
+from app.llm.contracts.usage import TokenUsage
 
 
 class GenerationRequest(BaseModel):
-    """Standardized input passed to any LLMProvider implementation."""
+    """Standardized input passed to LLMManager and any LLMProvider implementation.
+
+    Note on security boundaries:
+    - Never carries API keys, bearer tokens, or student authorization proofs.
+    - Request-level `provider` and `model` remain subject to centralized LLMManager
+      registration, readiness, and `allowed_models` policy enforcement.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
     prompt: str = Field(min_length=1, max_length=100_000)
     system_instruction: str | None = Field(default=None, min_length=1, max_length=32_000)
     history: tuple[ChatMessage, ...] = Field(default=(), max_length=50)
+    provider: str | None = Field(default=None, min_length=1, max_length=64)
     model: str | None = Field(default=None, min_length=1, max_length=200)
     config: GenerationConfig = Field(default_factory=GenerationConfig)
+    structured_output: StructuredOutputSpec | None = None
+    request_id: str | None = Field(default=None, min_length=1, max_length=128)
     metadata: dict[str, str] = Field(default_factory=dict)
 
+    @field_validator("provider")
+    @classmethod
+    def _check_provider(cls, value: str | None) -> str | None:
+        return validate_provider_identifier(value) if value is not None else None
 
-class GenerationResponse(BaseModel):
-    """Standardized output returned by any LLMProvider implementation."""
+    @field_validator("model")
+    @classmethod
+    def _check_model(cls, value: str | None) -> str | None:
+        return validate_model_identifier(value) if value is not None else None
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    @field_validator("request_id")
+    @classmethod
+    def _check_request_id(cls, value: str | None) -> str | None:
+        return validate_request_identifier(value) if value is not None else None
 
-    content: str = Field(min_length=1)
-    provider: str = Field(min_length=1, max_length=80)
-    model: str = Field(min_length=1, max_length=200)
-    finish_reason: FinishReason = FinishReason.UNKNOWN
-    usage: TokenUsage | None = None
-    metadata: dict[str, object] = Field(default_factory=dict)
+    @field_validator("history")
+    @classmethod
+    def _check_history_sequence(
+        cls,
+        value: tuple[ChatMessage, ...],
+    ) -> tuple[ChatMessage, ...]:
+        return validate_conversation_history(value)
+
+    @field_validator("metadata")
+    @classmethod
+    def _check_metadata(cls, value: dict[str, str]) -> dict[str, str]:
+        validate_safe_metadata_dict(value, field_name="request.metadata")
+        for key, item in value.items():
+            if len(item) > 2_000:
+                raise ValueError(f"request.metadata['{key}'] exceeds 2000 characters.")
+        return value
+
+    @model_validator(mode="after")
+    def _check_response_format_consistency(self) -> GenerationRequest:
+        explicit_cfg_fields = self.config.explicit_parameter_names()
+        fmt = self.config.response_format
+
+        if self.structured_output is not None and "response_format" in explicit_cfg_fields:
+            if fmt is ResponseFormatType.TEXT:
+                raise ValueError(
+                    "Conflicting request configuration: config.response_format='text' "
+                    "cannot be combined with structured_output."
+                )
+            if (
+                fmt is ResponseFormatType.JSON_OBJECT
+                and self.structured_output.output_format is StructuredOutputFormat.JSON_SCHEMA
+            ) or (
+                fmt is ResponseFormatType.JSON_SCHEMA
+                and self.structured_output.output_format is StructuredOutputFormat.JSON_OBJECT
+            ):
+                raise ValueError(
+                    "Conflicting request configuration: config.response_format does not match "
+                    "structured_output.output_format."
+                )
+
+        if fmt is ResponseFormatType.JSON_SCHEMA and self.structured_output is None:
+            raise ValueError(
+                "config.response_format='json_schema' requires a structured_output specification."
+            )
+
+        return self
+
+
+__all__ = [
+    "ChatMessage",
+    "FinishReason",
+    "GenerationConfig",
+    "GenerationRequest",
+    "GenerationResponse",
+    "MessageRole",
+    "TokenUsage",
+]

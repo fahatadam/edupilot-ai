@@ -13,6 +13,7 @@ from app.llm import (
     FinishReason,
     GenerationRequest,
     GenerationResponse,
+    InvalidProviderResponseError,
     ModelMetadata,
     ModelStatus,
     ProviderCapabilities,
@@ -22,8 +23,10 @@ from app.llm import (
     StructuredOutputFormat,
     StructuredOutputResponse,
     StructuredOutputSpec,
+    StructuredValidationStatus,
     TokenUsage,
     UnsupportedCapabilityError,
+    validate_parsed_against_json_schema,
 )
 
 
@@ -76,6 +79,7 @@ class FullFeatureMockProvider:
             model=model,
             finish_reason=FinishReason.STOP,
             usage=TokenUsage(prompt_tokens=10, completion_tokens=5, total_tokens=15),
+            request_id=request.request_id,
             metadata={"history_count": len(request.history)},
         )
 
@@ -106,6 +110,19 @@ class FullFeatureMockProvider:
     ) -> StructuredOutputResponse:
         model = request.model or self._default_model
         payload = {"summary": request.prompt, "schema": output_spec.schema_name}
+        status = StructuredValidationStatus.PARSED_UNVALIDATED
+        if (
+            output_spec.output_format is StructuredOutputFormat.JSON_SCHEMA
+            and output_spec.json_schema is not None
+        ):
+            try:
+                validate_parsed_against_json_schema(payload, output_spec.json_schema)
+            except ValueError as error:
+                raise InvalidProviderResponseError(
+                    "Mock structured output failed JSON Schema check.",
+                    provider_id=self.provider_id,
+                ) from error
+            status = StructuredValidationStatus.VALIDATED
         return StructuredOutputResponse(
             raw_text=json.dumps(payload),
             parsed=payload,
@@ -114,6 +131,9 @@ class FullFeatureMockProvider:
             output_format=output_spec.output_format,
             finish_reason=FinishReason.STOP,
             usage=TokenUsage(prompt_tokens=12, completion_tokens=8, total_tokens=20),
+            validation_status=status,
+            schema_name=output_spec.schema_name,
+            request_id=request.request_id,
         )
 
 
@@ -157,6 +177,7 @@ class TextOnlyMockProvider:
             provider=self.provider_id,
             model=model,
             finish_reason=FinishReason.STOP,
+            request_id=request.request_id,
         )
 
     async def stream(self, request: GenerationRequest) -> AsyncIterator[StreamEvent]:

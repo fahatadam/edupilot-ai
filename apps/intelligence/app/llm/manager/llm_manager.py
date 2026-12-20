@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import time
 from collections.abc import AsyncIterator, Iterable
 
 from app.llm.capabilities import ProviderCapabilities
@@ -22,6 +23,7 @@ from app.llm.contracts import (
     StructuredOutputSpec,
 )
 from app.llm.exceptions import (
+    InvalidGenerationRequestError,
     ProviderError,
     ProviderErrorCategory,
     ProviderExecutionError,
@@ -172,15 +174,18 @@ class LLMManager:
         provider_id: str | None = None,
     ) -> GenerationResponse:
         """Resolve provider/model, verify capabilities, and execute text generation."""
-        target = self._resolver.resolve(provider_id=provider_id, request_model=request.model)
-        self._resolver.validate_for_generate(target, request)
-        effective_request = (
-            request
-            if request.model == target.model_id
-            else request.model_copy(update={"model": target.model_id})
+        target = self._resolver.resolve(
+            provider_id=provider_id,
+            request_provider=request.provider,
+            request_model=request.model,
         )
+        self._resolver.validate_for_generate(target, request)
+        effective_request = request.model_copy(
+            update={"provider": target.provider_id, "model": target.model_id}
+        )
+        started = time.perf_counter()
         try:
-            return await target.provider.generate(effective_request)
+            response = await target.provider.generate(effective_request)
         except ProviderError:
             raise
         except Exception as error:
@@ -189,23 +194,52 @@ class LLMManager:
                 provider_id=target.provider_id,
             ) from error
 
+        elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        updates: dict[str, object] = {}
+        if response.request_id is None and request.request_id is not None:
+            updates["request_id"] = request.request_id
+        if response.latency_ms is None:
+            updates["latency_ms"] = elapsed_ms
+        return response.model_copy(update=updates) if updates else response
+
     async def generate_structured(
         self,
         request: GenerationRequest,
-        output_spec: StructuredOutputSpec,
+        output_spec: StructuredOutputSpec | None = None,
         *,
         provider_id: str | None = None,
     ) -> StructuredOutputResponse:
         """Resolve provider/model, verify capabilities, and execute structured generation."""
-        target = self._resolver.resolve(provider_id=provider_id, request_model=request.model)
-        self._resolver.validate_for_structured(target, request, output_spec)
-        effective_request = (
-            request
-            if request.model == target.model_id
-            else request.model_copy(update={"model": target.model_id})
+        active_spec = output_spec if output_spec is not None else request.structured_output
+        if active_spec is None:
+            raise InvalidGenerationRequestError(
+                "generate_structured() requires an explicit output_spec or request.structured_output."
+            )
+        if (
+            output_spec is not None
+            and request.structured_output is not None
+            and output_spec != request.structured_output
+        ):
+            raise InvalidGenerationRequestError(
+                "Conflicting StructuredOutputSpec between argument and request.structured_output."
+            )
+
+        target = self._resolver.resolve(
+            provider_id=provider_id,
+            request_provider=request.provider,
+            request_model=request.model,
         )
+        self._resolver.validate_for_structured(target, request, active_spec)
+        effective_request = request.model_copy(
+            update={
+                "provider": target.provider_id,
+                "model": target.model_id,
+                "structured_output": active_spec,
+            }
+        )
+        started = time.perf_counter()
         try:
-            return await target.provider.generate_structured(effective_request, output_spec)
+            response = await target.provider.generate_structured(effective_request, active_spec)
         except ProviderError:
             raise
         except Exception as error:
@@ -214,6 +248,14 @@ class LLMManager:
                 provider_id=target.provider_id,
             ) from error
 
+        elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        updates: dict[str, object] = {}
+        if response.request_id is None and request.request_id is not None:
+            updates["request_id"] = request.request_id
+        if response.latency_ms is None:
+            updates["latency_ms"] = elapsed_ms
+        return response.model_copy(update=updates) if updates else response
+
     async def stream(
         self,
         request: GenerationRequest,
@@ -221,12 +263,14 @@ class LLMManager:
         provider_id: str | None = None,
     ) -> AsyncIterator[StreamEvent]:
         """Resolve provider/model, verify capabilities, and yield normalized StreamEvents."""
-        target = self._resolver.resolve(provider_id=provider_id, request_model=request.model)
+        target = self._resolver.resolve(
+            provider_id=provider_id,
+            request_provider=request.provider,
+            request_model=request.model,
+        )
         self._resolver.validate_for_stream(target, request)
-        effective_request = (
-            request
-            if request.model == target.model_id
-            else request.model_copy(update={"model": target.model_id})
+        effective_request = request.model_copy(
+            update={"provider": target.provider_id, "model": target.model_id}
         )
 
         try:
