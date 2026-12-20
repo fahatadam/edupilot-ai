@@ -1,7 +1,7 @@
 # LLM Provider Abstraction Layer (`app/llm`)
 
-> **Status:** Implemented & Tested (Tasks 02–05)
-> **Scope:** Provider-independent interfaces, unified Pydantic v2 request/response contracts, capabilities, metadata, error categories, and centralized `LLMManager` gateway. Shared modules contain **zero** vendor SDK imports.
+> **Status:** Implemented & Tested (Tasks 02–06)
+> **Scope:** Provider-independent interfaces, unified Pydantic v2 request/response contracts, capabilities, metadata, error categories, and centralized `LLMManager` gateway (consumed by `app/prompts` Prompt Management). Shared modules contain **zero** vendor SDK imports.
 
 ---
 
@@ -99,4 +99,5 @@ async def explain(provider: LLMProvider, question: str) -> str:
 - **Task 03 (Google Gemini Provider Adapter):** Implemented `GeminiProvider` under `app/llm/providers/gemini/` conforming to `LLMProvider` using `google-genai` (`client.aio`), plus `create_managed_gemini_provider` for shared lifespan pooling.
 - **Task 04 (Centralized LLM Manager):** Implemented `LLMManager`, `ProviderRegistry`, `ProviderModelResolver`, and FastAPI lifespan DI (`get_llm_manager`) under `app/llm/manager/` and `app/llm/dependencies.py` (see [manager/README.md](manager/README.md)).
 - **Task 05 (Unified Request and Response Schemas):** Expanded and hardened `app/llm/contracts/` into a modular, JSON-safe, secret-guarded Pydantic v2 contract system with cross-provider interoperability tests and JSON examples (see [contracts/README.md](contracts/README.md)).
+- **Task 06 (Prompt and System Instruction Management):** Implemented centralized versioned `PromptManager`, `PromptRegistry`, `PromptTemplate`, variable validators, and safe single-pass `PromptRenderer` under `app/prompts/`, constructing Task 05 `GenerationRequest` payloads and delegating execution through `LLMManager` (see [../prompts/README.md](../prompts/README.md)).
 - **Task 08 / 09 / 10:** Streaming FastAPI endpoints, structured-output validation/tool execution, and retries/circuit-breakers build directly on `StreamEvent`, `StructuredOutputSpec`, and `ProviderError.retryable`.
