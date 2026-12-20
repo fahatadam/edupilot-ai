@@ -1,7 +1,7 @@
 # LLM Provider Abstraction Layer (`app/llm`)
 
-> **Status:** Implemented & Tested (Task 02)
-> **Scope:** Provider-independent interfaces, contracts, capabilities, metadata, and error categories. Contains **zero** vendor SDK imports.
+> **Status:** Implemented & Tested (Tasks 02–04)
+> **Scope:** Provider-independent interfaces, contracts, capabilities, metadata, error categories, and centralized `LLMManager` gateway. Shared modules contain **zero** vendor SDK imports.
 
 ---
 
@@ -17,7 +17,10 @@ app/llm/
 │   ├── structured_output.py           # StructuredOutputFormat, StructuredOutputSpec, StructuredOutputResponse
 │   └── model.py                       # ModelStatus, ModelMetadata
 ├── capabilities/definitions.py        # ProviderCapability, CapabilitySupport, ProviderCapabilities
-└── exceptions/provider.py             # ProviderErrorCategory & sanitized ProviderError hierarchy
+├── exceptions/provider.py             # ProviderErrorCategory & sanitized ProviderError hierarchy
+├── dependencies.py                    # build_llm_manager(Settings) + FastAPI get_llm_manager
+├── manager/                           # Centralized LLMManager, ProviderRegistry, ProviderModelResolver, lifecycle
+└── providers/gemini/                  # Google Gemini LLMProvider adapter (Task 03)
 ```
 
 ---
@@ -86,6 +89,6 @@ async def explain(provider: LLMProvider, question: str) -> str:
 ## 6. How Subsequent Tasks Consume This Layer
 
 - **Phase 1 compatibility:** Existing `app/providers/` (`ModelProvider`, `OpenAIProvider`, `AgentOrchestrator`, `IntelligenceService`) and `app/core/exceptions.py` remain completely intact.
-- **Task 03 (Google Gemini Provider Adapter):** Implement `GeminiProvider` conforming to `LLMProvider` using `google-genai` (`client.aio`), translating `GenerateContentConfig`, `usage_metadata`, streaming chunks, and `google.genai.errors.APIError` into these contracts.
-- **Task 04 (Centralized LLM Manager):** Build provider registration, lifecycle management, capability gating, and routing strictly on top of `LLMProvider`, `ProviderCapabilities`, and `ModelMetadata`.
+- **Task 03 (Google Gemini Provider Adapter):** Implemented `GeminiProvider` under `app/llm/providers/gemini/` conforming to `LLMProvider` using `google-genai` (`client.aio`), plus `create_managed_gemini_provider` for shared lifespan pooling.
+- **Task 04 (Centralized LLM Manager):** Implemented `LLMManager`, `ProviderRegistry`, `ProviderModelResolver`, and FastAPI lifespan DI (`get_llm_manager`) under `app/llm/manager/` and `app/llm/dependencies.py` (see [manager/README.md](manager/README.md)).
 - **Task 08 / 09 / 10:** Streaming FastAPI endpoints, structured-output validation/tool execution, and retries/circuit-breakers build directly on `StreamEvent`, `StructuredOutputSpec`, and `ProviderError.retryable`.

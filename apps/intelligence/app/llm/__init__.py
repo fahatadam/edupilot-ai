@@ -1,7 +1,7 @@
-"""Provider-independent LLM abstraction layer for EduPilot AI.
+"""Provider-independent LLM abstraction layer and centralized gateway for EduPilot AI.
 
-Contains zero vendor SDK imports. Concrete adapters (Task 03) and the centralized
-LLM manager / registry (Task 04) implement and consume these contracts.
+Contains zero vendor SDK imports. Concrete adapters (Task 03) live under
+`app.llm.providers.*` and are coordinated through `LLMManager` (Task 04).
 """
 
 from app.llm.capabilities import (
@@ -25,6 +25,7 @@ from app.llm.contracts import (
     StructuredOutputSpec,
     TokenUsage,
 )
+from app.llm.dependencies import build_llm_manager, get_llm_manager
 from app.llm.exceptions import (
     InvalidGenerationRequestError,
     InvalidModelConfigurationError,
@@ -38,6 +39,14 @@ from app.llm.exceptions import (
     UnsupportedCapabilityError,
 )
 from app.llm.interfaces import LLMProvider
+from app.llm.manager import (
+    LLMManager,
+    ProviderModelResolver,
+    ProviderRegistration,
+    ProviderRegistry,
+    ProviderState,
+    ResolvedTarget,
+)
 
 __all__ = [
     "CapabilitySupport",
@@ -49,6 +58,7 @@ __all__ = [
     "InvalidGenerationRequestError",
     "InvalidModelConfigurationError",
     "InvalidProviderResponseError",
+    "LLMManager",
     "LLMProvider",
     "MessageRole",
     "ModelMetadata",
@@ -59,8 +69,13 @@ __all__ = [
     "ProviderError",
     "ProviderErrorCategory",
     "ProviderExecutionError",
+    "ProviderModelResolver",
     "ProviderRateLimitError",
+    "ProviderRegistration",
+    "ProviderRegistry",
+    "ProviderState",
     "ProviderTimeoutError",
+    "ResolvedTarget",
     "StreamEvent",
     "StreamEventType",
     "StructuredOutputFormat",
@@ -68,4 +83,6 @@ __all__ = [
     "StructuredOutputSpec",
     "TokenUsage",
     "UnsupportedCapabilityError",
+    "build_llm_manager",
+    "get_llm_manager",
 ]
