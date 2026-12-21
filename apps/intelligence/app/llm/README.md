@@ -1,7 +1,7 @@
 # LLM Provider Abstraction Layer (`app/llm`)
 
-> **Status:** Implemented & Tested (Tasks 02–07)
-> **Scope:** Provider-independent interfaces, unified Pydantic v2 request/response contracts, capabilities, metadata, error categories, and centralized `LLMManager` gateway (consumed by `app/prompts` and `app/conversation`). Shared modules contain **zero** vendor SDK imports.
+> **Status:** Implemented & Tested (Tasks 02–08)
+> **Scope:** Provider-independent interfaces, unified Pydantic v2 request/response contracts, capabilities, metadata, error categories, and centralized `LLMManager` gateway (consumed by `app/prompts`, `app/conversation`, and `app/streaming`). Shared modules contain **zero** vendor SDK imports.
 
 ---
 
@@ -101,4 +101,5 @@ async def explain(provider: LLMProvider, question: str) -> str:
 - **Task 05 (Unified Request and Response Schemas):** Expanded and hardened `app/llm/contracts/` into a modular, JSON-safe, secret-guarded Pydantic v2 contract system with cross-provider interoperability tests and JSON examples (see [contracts/README.md](contracts/README.md)).
 - **Task 06 (Prompt and System Instruction Management):** Implemented centralized versioned `PromptManager`, `PromptRegistry`, `PromptTemplate`, variable validators, and safe single-pass `PromptRenderer` under `app/prompts/`, constructing Task 05 `GenerationRequest` payloads and delegating execution through `LLMManager` (see [../prompts/README.md](../prompts/README.md)).
 - **Task 07 (Conversation History and Context Management):** Implemented `ConversationManager`, `MessageValidator`, `HistoryProcessor`, `TokenCounter`, `BudgetManager`, truncation strategies, and `ConversationSummary` contracts under `app/conversation/`, integrating `PromptManager` and `LLMManager` while preserving NestJS conversation ownership (see [../conversation/README.md](../conversation/README.md)).
+- **Task 08 (Streaming AI Response Infrastructure):** Implemented `StreamingManager`, `StreamLifecycleController`, `SseEventSerializer`, `POST /v1/agents/stream`, and NestJS SSE incremental consumer/proxy (`apps/backend/src/integrations/ai-engine/streaming.ts` & `ai.controller.ts`), routing all streams through `LLMManager.stream()` with cancellation propagation (see [../streaming/README.md](../streaming/README.md)).
 - **Task 08 / 09 / 10:** Streaming FastAPI endpoints, structured-output validation/tool execution, and retries/circuit-breakers build directly on `StreamEvent`, `StructuredOutputSpec`, and `ProviderError.retryable`.

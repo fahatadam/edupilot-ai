@@ -14,3 +14,9 @@ class AgentRequest(StrictModel):
     message: str = Field(min_length=1, max_length=8000)
     history: list[HistoryMessage] = Field(default_factory=list, max_length=20)
     context: StudentContext = Field(default_factory=StudentContext)
+
+
+class AgentStreamRequest(AgentRequest):
+    """Authenticated internal streaming request extending AgentRequest with conversationId."""
+
+    conversationId: UUID | None = None
