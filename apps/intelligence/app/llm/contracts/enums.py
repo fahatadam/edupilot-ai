@@ -82,5 +82,14 @@ class StreamEventType(StrEnum):
 
     STARTED = "started"
     TEXT_DELTA = "text_delta"
+    TOOL_CALL = "tool_call"
     COMPLETED = "completed"
     ERROR = "error"
+
+
+class ToolChoiceMode(StrEnum):
+    """Provider-independent tool selection policy for tool-enabled requests."""
+
+    AUTO = "auto"
+    ANY = "any"
+    NONE = "none"

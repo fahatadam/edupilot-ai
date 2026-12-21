@@ -25,7 +25,7 @@ from app.llm.exceptions import ProviderError
 from app.llm.manager import LLMManager
 from app.prompts.exceptions import PromptError
 from app.prompts.manager import PromptManager
-from app.streaming.events import StreamingEvent
+from app.streaming.events import StreamingEvent, StreamingEventType
 from app.streaming.lifecycle import StreamLifecycleController
 
 DisconnectChecker = Callable[[], Awaitable[bool]]
@@ -115,6 +115,18 @@ class StreamingManager:
                 if chunk.event_type is StreamEventType.TEXT_DELTA:
                     if chunk.delta:
                         yield lifecycle.emit_delta(chunk.delta)
+                    continue
+
+                if chunk.event_type is StreamEventType.TOOL_CALL:
+                    for tc in chunk.tool_calls:
+                        yield lifecycle.emit_tool_event(
+                            StreamingEventType.TOOL_CALL_READY,
+                            {
+                                "tool_call_id": tc.tool_call_id,
+                                "tool_name": tc.tool_name,
+                                "arguments": tc.arguments,
+                            },
+                        )
                     continue
 
                 if chunk.event_type is StreamEventType.ERROR:

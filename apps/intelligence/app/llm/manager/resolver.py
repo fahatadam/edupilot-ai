@@ -220,6 +220,12 @@ class ProviderModelResolver:
                 ProviderCapability.GENERATION_PARAMETERS,
                 "Custom generation parameters",
             )
+        if request.tools or request.tool_choice is not None:
+            self._require_core_capability(
+                target,
+                ProviderCapability.TOOL_CALLING,
+                "tool calling",
+            )
 
         requested_max = request.config.max_output_tokens
         model_max = target.model_metadata.max_output_tokens
