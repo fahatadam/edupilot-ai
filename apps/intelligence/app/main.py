@@ -8,6 +8,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 
 from app.api.router import router
+from app.conversation.exceptions import ConversationError
+from app.conversation.manager import ConversationManager
 from app.core.config import Settings, get_settings
 from app.core.constants import SECURITY_HEADERS
 from app.core.exceptions import ProviderNotConfigured, ProviderUnavailable
@@ -38,6 +40,7 @@ def create_app(
     settings_override: Settings | None = None,
     llm_manager_override: LLMManager | None = None,
     prompt_manager_override: PromptManager | None = None,
+    conversation_manager_override: ConversationManager | None = None,
 ) -> FastAPI:
     """Create and configure the EduPilot AI Intelligence FastAPI application.
 
@@ -54,7 +57,12 @@ def create_app(
         docs_url="/docs" if active.expose_docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if active.expose_docs else None,
-        lifespan=build_lifespan(active, llm_manager_override, prompt_manager_override),
+        lifespan=build_lifespan(
+            active,
+            llm_manager_override,
+            prompt_manager_override,
+            conversation_manager_override,
+        ),
     )
     if settings_override is not None:
         application.dependency_overrides[get_settings] = lambda: active
@@ -147,6 +155,10 @@ def _register_exception_handlers(application: FastAPI) -> None:
 
     @application.exception_handler(PromptError)
     async def prompt_error(request: Request, error: PromptError) -> JSONResponse:
+        return _failure(request, error.status_code, error.code, error.message)
+
+    @application.exception_handler(ConversationError)
+    async def conversation_error(request: Request, error: ConversationError) -> JSONResponse:
         return _failure(request, error.status_code, error.code, error.message)
 
     @application.exception_handler(Exception)
