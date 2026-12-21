@@ -12,6 +12,9 @@ from app.llm.dependencies import build_llm_manager
 from app.llm.manager import LLMManager
 from app.prompts.dependencies import build_prompt_manager
 from app.prompts.manager import PromptManager
+from app.streaming.dependencies import build_sse_serializer, build_streaming_manager
+from app.streaming.manager import StreamingManager
+from app.streaming.serializer import SseEventSerializer
 
 
 def build_lifespan(
@@ -19,6 +22,8 @@ def build_lifespan(
     llm_manager: LLMManager | None = None,
     prompt_manager: PromptManager | None = None,
     conversation_manager: ConversationManager | None = None,
+    streaming_manager: StreamingManager | None = None,
+    sse_serializer: SseEventSerializer | None = None,
 ) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
     """Build the FastAPI lifespan context manager for LLMManager startup and shutdown.
 
@@ -47,6 +52,12 @@ def build_lifespan(
             conversation_manager
             if conversation_manager is not None
             else build_conversation_manager()
+        )
+        application.state.streaming_manager = (
+            streaming_manager if streaming_manager is not None else build_streaming_manager()
+        )
+        application.state.sse_serializer = (
+            sse_serializer if sse_serializer is not None else build_sse_serializer()
         )
         try:
             yield

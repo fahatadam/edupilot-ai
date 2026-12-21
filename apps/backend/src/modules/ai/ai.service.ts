@@ -81,4 +81,36 @@ export class AiService {
       p_model: response.model,
     });
   }
+
+  /**
+   * Authenticates conversation ownership and returns an incremental stream of
+   * normalized AI events from FastAPI without buffering the full response.
+   * Aborting `signal` cancels the upstream FastAPI stream immediately.
+   */
+  async prepareAndStream(
+    s: StudentIdentity,
+    data: z.infer<typeof aiRequestSchema>,
+    requestId: string,
+    signal?: AbortSignal,
+  ) {
+    let history: AiMessage[] = [];
+    if (data.conversationId) {
+      const thread = await this.owned(s, data.conversationId);
+      if (thread.agent !== data.agent) throw new NotFoundException('Conversation not found.');
+      history = (await this.messages(s, data.conversationId)).slice(-20);
+    }
+    const profile = await this.students.profile(s);
+    return this.engine.stream(
+      {
+        studentId: s.id,
+        agent: data.agent,
+        message: data.message,
+        conversationId: data.conversationId,
+        history: history.map((m) => ({ role: m.role, content: m.content })),
+        context: { studyLevel: profile.study_level, careerGoal: profile.career_goal },
+      },
+      requestId,
+      signal,
+    );
+  }
 }
