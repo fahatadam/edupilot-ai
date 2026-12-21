@@ -23,6 +23,7 @@ from app.llm.contracts.common import (
 )
 from app.llm.contracts.enums import FinishReason
 from app.llm.contracts.metadata import ResponseMetadata
+from app.llm.contracts.tools import ToolCallRequest
 from app.llm.contracts.usage import TokenUsage
 
 FiniteNumber = StrictFloat | StrictInt
@@ -39,23 +40,22 @@ class GenerationResponse(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    content: str = Field(min_length=1)
+    content: str = Field(default="")
     provider: str = Field(min_length=1, max_length=64)
     model: str = Field(min_length=1, max_length=200)
     finish_reason: FinishReason = FinishReason.UNKNOWN
     usage: TokenUsage | None = None
+    tool_calls: tuple[ToolCallRequest, ...] = Field(default=())
     request_id: str | None = Field(default=None, min_length=1, max_length=128)
     latency_ms: FiniteNumber | None = Field(default=None, ge=0.0, allow_inf_nan=False)
     structured_content: dict[str, Any] | list[Any] | None = None
     response_metadata: ResponseMetadata | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
-    @field_validator("content")
-    @classmethod
-    def _check_non_blank_content(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("GenerationResponse.content cannot be blank or whitespace-only.")
-        return value
+    @property
+    def has_tool_calls(self) -> bool:
+        """Return True when the model returned one or more normalized tool-call requests."""
+        return len(self.tool_calls) > 0
 
     @field_validator("provider")
     @classmethod
@@ -78,7 +78,11 @@ class GenerationResponse(BaseModel):
         return validate_safe_metadata_dict(value, field_name="response.metadata")
 
     @model_validator(mode="after")
-    def _check_structured_content(self) -> GenerationResponse:
+    def _check_response_invariants(self) -> GenerationResponse:
+        if not self.content.strip() and not self.tool_calls:
+            raise ValueError(
+                "GenerationResponse.content cannot be blank unless tool_calls are present."
+            )
         if self.structured_content is not None:
             ensure_json_safe_value(self.structured_content, path="structured_content")
         return self

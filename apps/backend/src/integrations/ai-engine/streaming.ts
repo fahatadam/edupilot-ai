@@ -3,6 +3,12 @@ import { z } from 'zod';
 export const STREAM_EVENT_TYPES = [
   'stream_start',
   'content_delta',
+  'tool_call_start',
+  'tool_call_delta',
+  'tool_call_ready',
+  'tool_execution_pending',
+  'tool_execution_complete',
+  'tool_execution_error',
   'stream_metadata',
   'stream_error',
   'stream_complete',

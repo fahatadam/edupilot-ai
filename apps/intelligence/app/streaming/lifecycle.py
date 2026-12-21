@@ -143,6 +143,40 @@ class StreamLifecycleController:
             metadata=metadata or {},
         )
 
+    def emit_tool_event(
+        self,
+        event_type: StreamingEventType,
+        data: dict[str, Any],
+        *,
+        metadata: dict[str, Any] | None = None,
+    ) -> StreamingEvent:
+        """Emit a non-terminal normalized tool-call or tool-execution lifecycle event."""
+        if event_type not in (
+            StreamingEventType.TOOL_CALL_START,
+            StreamingEventType.TOOL_CALL_DELTA,
+            StreamingEventType.TOOL_CALL_READY,
+            StreamingEventType.TOOL_EXECUTION_PENDING,
+            StreamingEventType.TOOL_EXECUTION_COMPLETE,
+            StreamingEventType.TOOL_EXECUTION_ERROR,
+        ):
+            raise StreamingLifecycleError(
+                f"Event type '{event_type}' is not a valid tool lifecycle event.",
+                request_id=self._request_id,
+            )
+        if self._state is not StreamState.STREAMING:
+            raise StreamingLifecycleError(
+                f"Cannot emit '{event_type}' from state '{self._state}'.",
+                request_id=self._request_id,
+            )
+        return StreamingEvent(
+            event=event_type,
+            request_id=self._request_id,
+            conversation_id=self._conversation_id,
+            sequence=self._allocate_sequence(),
+            data=data,
+            metadata=metadata or {},
+        )
+
     def emit_complete(
         self,
         *,

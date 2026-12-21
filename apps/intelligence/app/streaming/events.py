@@ -21,6 +21,12 @@ class StreamingEventType(StrEnum):
 
     STREAM_START = "stream_start"
     CONTENT_DELTA = "content_delta"
+    TOOL_CALL_START = "tool_call_start"
+    TOOL_CALL_DELTA = "tool_call_delta"
+    TOOL_CALL_READY = "tool_call_ready"
+    TOOL_EXECUTION_PENDING = "tool_execution_pending"
+    TOOL_EXECUTION_COMPLETE = "tool_execution_complete"
+    TOOL_EXECUTION_ERROR = "tool_execution_error"
     STREAM_METADATA = "stream_metadata"
     STREAM_ERROR = "stream_error"
     STREAM_COMPLETE = "stream_complete"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from typing import Any
 
 from google.genai import errors, types
@@ -20,6 +21,8 @@ from app.llm.contracts import (
     StructuredOutputSpec,
     StructuredValidationStatus,
     TokenUsage,
+    ToolCallRequest,
+    ToolChoiceMode,
     validate_parsed_against_json_schema,
 )
 from app.llm.exceptions import (
@@ -115,6 +118,40 @@ def build_contents(request: GenerationRequest) -> list[types.Content]:
     return contents
 
 
+def build_gemini_tools(request: GenerationRequest) -> list[types.Tool] | None:
+    """Convert provider-independent ToolDeclarations into Gemini SDK Tool objects."""
+    if not request.tools:
+        return None
+    declarations = [
+        types.FunctionDeclaration(
+            name=tool.name,
+            description=tool.description,
+            parameters_json_schema=tool.parameters_schema,
+        )
+        for tool in request.tools
+    ]
+    return [types.Tool(function_declarations=declarations)]
+
+
+def build_gemini_tool_config(request: GenerationRequest) -> types.ToolConfig | None:
+    """Convert ToolChoiceMode and allowed_tool_names into Gemini FunctionCallingConfig."""
+    if request.tool_choice is None and not request.allowed_tool_names:
+        return None
+    mode_map = {
+        ToolChoiceMode.AUTO: types.FunctionCallingConfigMode.AUTO,
+        ToolChoiceMode.ANY: types.FunctionCallingConfigMode.ANY,
+        ToolChoiceMode.NONE: types.FunctionCallingConfigMode.NONE,
+    }
+    mode = mode_map[request.tool_choice] if request.tool_choice is not None else None
+    allowed = list(request.allowed_tool_names) if request.allowed_tool_names else None
+    return types.ToolConfig(
+        function_calling_config=types.FunctionCallingConfig(
+            mode=mode,
+            allowed_function_names=allowed,
+        )
+    )
+
+
 def build_generation_config(
     request: GenerationRequest,
     *,
@@ -157,6 +194,8 @@ def build_generation_config(
         seed=cfg.seed,
         response_mime_type=response_mime_type,
         response_json_schema=response_json_schema,
+        tools=build_gemini_tools(request),
+        tool_config=build_gemini_tool_config(request),
     )
 
 
@@ -195,6 +234,77 @@ def _extract_text(response: Any) -> str:
     return ""
 
 
+def _extract_function_calls(response: Any) -> tuple[ToolCallRequest, ...]:
+    """Extract and normalize Gemini FunctionCall parts into ToolCallRequest items."""
+    raw_calls: list[Any] = []
+    direct_calls = getattr(response, "function_calls", None)
+    if isinstance(direct_calls, (list, tuple)):
+        raw_calls.extend(direct_calls)
+    else:
+        candidates = getattr(response, "candidates", None) or []
+        if candidates:
+            content = getattr(candidates[0], "content", None)
+            parts = getattr(content, "parts", None) or []
+            for part in parts:
+                fc = getattr(part, "function_call", None)
+                if fc is not None:
+                    raw_calls.append(fc)
+
+    normalized: list[ToolCallRequest] = []
+    for idx, call in enumerate(raw_calls):
+        raw_name = getattr(call, "name", None)
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            raise InvalidProviderResponseError(
+                "Gemini returned a function call without a valid tool name.",
+                provider_id=GEMINI_PROVIDER_ID,
+            )
+        raw_args = getattr(call, "args", None)
+        if raw_args is None:
+            parsed_args: dict[str, Any] = {}
+        elif isinstance(raw_args, dict):
+            parsed_args = raw_args
+        elif isinstance(raw_args, str):
+            try:
+                decoded = json.loads(raw_args)
+            except json.JSONDecodeError as error:
+                raise InvalidProviderResponseError(
+                    "Gemini returned malformed JSON in function-call arguments.",
+                    provider_id=GEMINI_PROVIDER_ID,
+                ) from error
+            if not isinstance(decoded, dict):
+                raise InvalidProviderResponseError(
+                    "Gemini function-call arguments must decode to a JSON object.",
+                    provider_id=GEMINI_PROVIDER_ID,
+                )
+            parsed_args = decoded
+        else:
+            raise InvalidProviderResponseError(
+                "Gemini returned unsupported function-call arguments type.",
+                provider_id=GEMINI_PROVIDER_ID,
+            )
+
+        raw_id = getattr(call, "id", None)
+        call_id = (
+            raw_id.strip()
+            if isinstance(raw_id, str) and raw_id.strip()
+            else f"gemini_call_{idx}_{uuid.uuid4().hex[:12]}"
+        )
+        try:
+            normalized.append(
+                ToolCallRequest(
+                    tool_call_id=call_id,
+                    tool_name=raw_name.strip(),
+                    arguments=parsed_args,
+                )
+            )
+        except Exception as error:
+            raise InvalidProviderResponseError(
+                "Gemini returned an invalid function call structure.",
+                provider_id=GEMINI_PROVIDER_ID,
+            ) from error
+    return tuple(normalized)
+
+
 def normalize_generation_response(
     response: Any,
     *,
@@ -204,7 +314,11 @@ def normalize_generation_response(
     """Convert a native Gemini GenerateContentResponse into GenerationResponse."""
     finish_reason = _extract_first_finish_reason(response)
     text = _extract_text(response).strip()
-    if not text:
+    tool_calls = _extract_function_calls(response)
+    if tool_calls and finish_reason in (FinishReason.STOP, FinishReason.UNKNOWN):
+        finish_reason = FinishReason.TOOL_CALL
+
+    if not text and not tool_calls:
         if finish_reason.is_safety_related:
             raise InvalidProviderResponseError(
                 "Gemini blocked the response due to safety policies.",
@@ -220,6 +334,7 @@ def normalize_generation_response(
         model=model,
         finish_reason=finish_reason,
         usage=map_usage_metadata(getattr(response, "usage_metadata", None)),
+        tool_calls=tool_calls,
         request_id=request_id,
         metadata=_extract_response_metadata(response),
     )
@@ -276,23 +391,48 @@ def normalize_structured_response(
     )
 
 
+def chunk_to_stream_events(
+    chunk: Any,
+    *,
+    model: str,
+    request_id: str | None = None,
+) -> tuple[StreamEvent, ...]:
+    """Convert a native Gemini stream chunk into normalized TEXT_DELTA / TOOL_CALL events."""
+    events: list[StreamEvent] = []
+    delta = _extract_text(chunk)
+    if delta:
+        events.append(
+            StreamEvent(
+                event_type=StreamEventType.TEXT_DELTA,
+                provider=GEMINI_PROVIDER_ID,
+                model=model,
+                delta=delta,
+                request_id=request_id,
+            )
+        )
+    tool_calls = _extract_function_calls(chunk)
+    if tool_calls:
+        events.append(
+            StreamEvent(
+                event_type=StreamEventType.TOOL_CALL,
+                provider=GEMINI_PROVIDER_ID,
+                model=model,
+                tool_calls=tool_calls,
+                request_id=request_id,
+            )
+        )
+    return tuple(events)
+
+
 def chunk_to_stream_event(
     chunk: Any,
     *,
     model: str,
     request_id: str | None = None,
 ) -> StreamEvent | None:
-    """Convert a native Gemini stream chunk into a TEXT_DELTA StreamEvent when text exists."""
-    delta = _extract_text(chunk)
-    if not delta:
-        return None
-    return StreamEvent(
-        event_type=StreamEventType.TEXT_DELTA,
-        provider=GEMINI_PROVIDER_ID,
-        model=model,
-        delta=delta,
-        request_id=request_id,
-    )
+    """Backward-compatible single-event helper for text-delta chunks."""
+    events = chunk_to_stream_events(chunk, model=model, request_id=request_id)
+    return events[0] if events else None
 
 
 def _is_api_key_invalid_error(error: errors.APIError) -> bool:

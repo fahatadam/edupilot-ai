@@ -16,10 +16,12 @@ from app.llm.contracts.enums import (
     MessageRole,
     ResponseFormatType,
     StructuredOutputFormat,
+    ToolChoiceMode,
 )
 from app.llm.contracts.messages import ChatMessage, validate_conversation_history
 from app.llm.contracts.responses import GenerationResponse
 from app.llm.contracts.structured_output import StructuredOutputSpec
+from app.llm.contracts.tools import ToolDeclaration, validate_tool_name
 from app.llm.contracts.usage import TokenUsage
 
 
@@ -41,6 +43,9 @@ class GenerationRequest(BaseModel):
     model: str | None = Field(default=None, min_length=1, max_length=200)
     config: GenerationConfig = Field(default_factory=GenerationConfig)
     structured_output: StructuredOutputSpec | None = None
+    tools: tuple[ToolDeclaration, ...] = Field(default=(), max_length=32)
+    tool_choice: ToolChoiceMode | None = None
+    allowed_tool_names: tuple[str, ...] = Field(default=(), max_length=32)
     request_id: str | None = Field(default=None, min_length=1, max_length=128)
     metadata: dict[str, str] = Field(default_factory=dict)
 
@@ -66,6 +71,11 @@ class GenerationRequest(BaseModel):
         value: tuple[ChatMessage, ...],
     ) -> tuple[ChatMessage, ...]:
         return validate_conversation_history(value)
+
+    @field_validator("allowed_tool_names")
+    @classmethod
+    def _check_allowed_tool_names(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(validate_tool_name(item) for item in value)
 
     @field_validator("metadata")
     @classmethod
@@ -102,6 +112,21 @@ class GenerationRequest(BaseModel):
         if fmt is ResponseFormatType.JSON_SCHEMA and self.structured_output is None:
             raise ValueError(
                 "config.response_format='json_schema' requires a structured_output specification."
+            )
+
+        if self.tools:
+            declared_names = [tool.name for tool in self.tools]
+            if len(set(declared_names)) != len(declared_names):
+                raise ValueError("Duplicate tool declarations in GenerationRequest.tools.")
+            if self.allowed_tool_names:
+                unknown = sorted(set(self.allowed_tool_names) - set(declared_names))
+                if unknown:
+                    raise ValueError(
+                        f"allowed_tool_names references undeclared tools: {', '.join(unknown)}."
+                    )
+        elif self.allowed_tool_names:
+            raise ValueError(
+                "allowed_tool_names requires matching entries in GenerationRequest.tools."
             )
 
         return self
