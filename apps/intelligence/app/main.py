@@ -16,6 +16,8 @@ from app.core.logging import configure_logging
 from app.core.payload_limit import PayloadLimitMiddleware, resolve_request_id
 from app.llm.exceptions import ProviderError, ProviderErrorCategory
 from app.llm.manager import LLMManager
+from app.prompts.exceptions import PromptError
+from app.prompts.manager import PromptManager
 
 _DEFAULT_SETTINGS = get_settings()
 logger = configure_logging(_DEFAULT_SETTINGS.log_level, _DEFAULT_SETTINGS.log_format)
@@ -35,6 +37,7 @@ _PROVIDER_ERROR_CODES: dict[ProviderErrorCategory, str] = {
 def create_app(
     settings_override: Settings | None = None,
     llm_manager_override: LLMManager | None = None,
+    prompt_manager_override: PromptManager | None = None,
 ) -> FastAPI:
     """Create and configure the EduPilot AI Intelligence FastAPI application.
 
@@ -51,7 +54,7 @@ def create_app(
         docs_url="/docs" if active.expose_docs else None,
         redoc_url=None,
         openapi_url="/openapi.json" if active.expose_docs else None,
-        lifespan=build_lifespan(active, llm_manager_override),
+        lifespan=build_lifespan(active, llm_manager_override, prompt_manager_override),
     )
     if settings_override is not None:
         application.dependency_overrides[get_settings] = lambda: active
@@ -141,6 +144,10 @@ def _register_exception_handlers(application: FastAPI) -> None:
         status = error.status_code or 502
         code = _PROVIDER_ERROR_CODES.get(error.category, "PROVIDER_UNAVAILABLE")
         return _failure(request, status, code, error.message)
+
+    @application.exception_handler(PromptError)
+    async def prompt_error(request: Request, error: PromptError) -> JSONResponse:
+        return _failure(request, error.status_code, error.code, error.message)
 
     @application.exception_handler(Exception)
     async def unexpected(request: Request, error: Exception) -> JSONResponse:

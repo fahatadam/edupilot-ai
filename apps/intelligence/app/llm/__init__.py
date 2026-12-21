@@ -1,7 +1,8 @@
-"""Provider-independent LLM abstraction layer and centralized gateway for EduPilot AI.
+"""Provider-independent LLM abstraction layer, unified schemas, and centralized gateway.
 
 Contains zero vendor SDK imports. Concrete adapters (Task 03) live under
-`app.llm.providers.*` and are coordinated through `LLMManager` (Task 04).
+`app.llm.providers.*` and are coordinated through `LLMManager` (Task 04) using
+the unified Pydantic v2 contracts in `app.llm.contracts` (Task 05).
 """
 
 from app.llm.capabilities import (
@@ -10,20 +11,28 @@ from app.llm.capabilities import (
     ProviderCapability,
 )
 from app.llm.contracts import (
+    CONTRACT_SCHEMA_VERSION,
     ChatMessage,
     FinishReason,
     GenerationConfig,
     GenerationRequest,
     GenerationResponse,
+    LLMMessage,
     MessageRole,
     ModelMetadata,
     ModelStatus,
+    ResponseFormatType,
+    ResponseMetadata,
     StreamEvent,
     StreamEventType,
     StructuredOutputFormat,
     StructuredOutputResponse,
     StructuredOutputSpec,
+    StructuredValidationStatus,
     TokenUsage,
+    validate_conversation_history,
+    validate_json_schema_definition,
+    validate_parsed_against_json_schema,
 )
 from app.llm.dependencies import build_llm_manager, get_llm_manager
 from app.llm.exceptions import (
@@ -49,6 +58,7 @@ from app.llm.manager import (
 )
 
 __all__ = [
+    "CONTRACT_SCHEMA_VERSION",
     "CapabilitySupport",
     "ChatMessage",
     "FinishReason",
@@ -59,6 +69,7 @@ __all__ = [
     "InvalidModelConfigurationError",
     "InvalidProviderResponseError",
     "LLMManager",
+    "LLMMessage",
     "LLMProvider",
     "MessageRole",
     "ModelMetadata",
@@ -76,13 +87,19 @@ __all__ = [
     "ProviderState",
     "ProviderTimeoutError",
     "ResolvedTarget",
+    "ResponseFormatType",
+    "ResponseMetadata",
     "StreamEvent",
     "StreamEventType",
     "StructuredOutputFormat",
     "StructuredOutputResponse",
     "StructuredOutputSpec",
+    "StructuredValidationStatus",
     "TokenUsage",
     "UnsupportedCapabilityError",
     "build_llm_manager",
     "get_llm_manager",
+    "validate_conversation_history",
+    "validate_json_schema_definition",
+    "validate_parsed_against_json_schema",
 ]

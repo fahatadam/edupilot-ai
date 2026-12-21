@@ -110,7 +110,11 @@ class GeminiProvider:
                 contents=contents,
                 config=config,
             )
-            return normalize_generation_response(response, model=model)
+            return normalize_generation_response(
+                response,
+                model=model,
+                request_id=request.request_id,
+            )
         except Exception as error:
             raise translate_gemini_error(error) from error
         finally:
@@ -135,7 +139,12 @@ class GeminiProvider:
                 contents=contents,
                 config=config,
             )
-            return normalize_structured_response(response, model=model, output_spec=output_spec)
+            return normalize_structured_response(
+                response,
+                model=model,
+                output_spec=output_spec,
+                request_id=request.request_id,
+            )
         except Exception as error:
             raise translate_gemini_error(error) from error
         finally:
@@ -155,6 +164,7 @@ class GeminiProvider:
             event_type=StreamEventType.STARTED,
             provider=GEMINI_PROVIDER_ID,
             model=model,
+            request_id=request.request_id,
         )
         last_finish = FinishReason.UNKNOWN
         last_usage: TokenUsage | None = None
@@ -171,7 +181,11 @@ class GeminiProvider:
                 chunk_usage = map_usage_metadata(getattr(chunk, "usage_metadata", None))
                 if chunk_usage is not None:
                     last_usage = chunk_usage
-                event = chunk_to_stream_event(chunk, model=model)
+                event = chunk_to_stream_event(
+                    chunk,
+                    model=model,
+                    request_id=request.request_id,
+                )
                 if event is not None:
                     yield event
             yield StreamEvent(
@@ -180,6 +194,7 @@ class GeminiProvider:
                 model=model,
                 finish_reason=last_finish,
                 usage=last_usage,
+                request_id=request.request_id,
             )
         except Exception as error:  # noqa: BLE001 - emit sanitized ERROR stream events only.
             translated: ProviderError = translate_gemini_error(error)
@@ -187,6 +202,7 @@ class GeminiProvider:
                 event_type=StreamEventType.ERROR,
                 provider=GEMINI_PROVIDER_ID,
                 model=model,
+                request_id=request.request_id,
                 error_category=translated.category,
                 error_message=translated.message,
             )

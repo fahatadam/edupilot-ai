@@ -9,7 +9,6 @@ from dataclasses import dataclass
 
 from app.llm.capabilities import CapabilitySupport, ProviderCapability
 from app.llm.contracts import (
-    GenerationConfig,
     GenerationRequest,
     ModelMetadata,
     ModelStatus,
@@ -34,16 +33,6 @@ class ResolvedTarget:
     provider: LLMProvider
     model_id: str
     model_metadata: ModelMetadata
-
-
-def _has_custom_generation_parameters(config: GenerationConfig) -> bool:
-    return (
-        config.temperature is not None
-        or config.max_output_tokens is not None
-        or config.top_p is not None
-        or config.top_k is not None
-        or len(config.stop_sequences) > 0
-    )
 
 
 class ProviderModelResolver:
@@ -73,10 +62,17 @@ class ProviderModelResolver:
     def default_model(self) -> str | None:
         return self._default_model
 
-    def resolve_provider_id(self, provider_id: str | None = None) -> str:
-        """Resolve provider ID using precedence: explicit override -> manager default -> error."""
+    def resolve_provider_id(
+        self,
+        provider_id: str | None = None,
+        *,
+        request_provider: str | None = None,
+    ) -> str:
+        """Resolve provider ID: explicit call arg -> request.provider -> manager default -> error."""
         if provider_id is not None:
             return validate_provider_id(provider_id)
+        if request_provider is not None:
+            return validate_provider_id(request_provider)
         if self._default_provider is not None:
             return self._default_provider
         raise InvalidModelConfigurationError(
@@ -87,17 +83,21 @@ class ProviderModelResolver:
         self,
         *,
         provider_id: str | None = None,
+        request_provider: str | None = None,
         request_model: str | None = None,
     ) -> ResolvedTarget:
         """Resolve and validate the target provider, model ID, and model metadata.
 
         Precedence:
-          Provider: explicit provider_id -> manager default_provider -> error.
+          Provider: explicit provider_id -> request.provider -> manager default_provider -> error.
           Model:    explicit request_model -> provider registration default_model
                     -> manager default_model (when targeting default provider)
                     -> adapter default model metadata -> error.
         """
-        resolved_provider_id = self.resolve_provider_id(provider_id)
+        resolved_provider_id = self.resolve_provider_id(
+            provider_id,
+            request_provider=request_provider,
+        )
         registration = self._registry.get_registration(resolved_provider_id)
         adapter = self._registry.get_ready_provider(resolved_provider_id)
 
@@ -214,7 +214,7 @@ class ProviderModelResolver:
                 ProviderCapability.CONVERSATION_HISTORY,
                 "Conversation history",
             )
-        if _has_custom_generation_parameters(request.config):
+        if request.config.has_custom_parameters():
             self._reject_if_explicitly_unsupported(
                 target,
                 ProviderCapability.GENERATION_PARAMETERS,
