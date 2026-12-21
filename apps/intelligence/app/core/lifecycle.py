@@ -5,6 +5,8 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.conversation.dependencies import build_conversation_manager
+from app.conversation.manager import ConversationManager
 from app.core.config import Settings, get_settings
 from app.llm.dependencies import build_llm_manager
 from app.llm.manager import LLMManager
@@ -16,6 +18,7 @@ def build_lifespan(
     default_settings: Settings | None = None,
     llm_manager: LLMManager | None = None,
     prompt_manager: PromptManager | None = None,
+    conversation_manager: ConversationManager | None = None,
 ) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
     """Build the FastAPI lifespan context manager for LLMManager startup and shutdown.
 
@@ -39,6 +42,11 @@ def build_lifespan(
         application.state.llm_manager = manager
         application.state.prompt_manager = (
             prompt_manager if prompt_manager is not None else build_prompt_manager()
+        )
+        application.state.conversation_manager = (
+            conversation_manager
+            if conversation_manager is not None
+            else build_conversation_manager()
         )
         try:
             yield
