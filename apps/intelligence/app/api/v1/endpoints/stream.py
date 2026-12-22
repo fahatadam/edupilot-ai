@@ -13,6 +13,7 @@ from app.conversation import ConversationManager, get_conversation_manager
 from app.core.constants import SECURITY_HEADERS
 from app.core.security import verify_backend
 from app.llm import LLMManager, get_llm_manager
+from app.observability import bind_usage_context
 from app.prompts import PromptManager, get_prompt_manager
 from app.schemas.requests import AgentStreamRequest
 from app.streaming import (
@@ -86,26 +87,31 @@ async def stream_agent(
     ]
 
     async def _sse_generator() -> AsyncIterator[str]:
-        event_stream = streaming_manager.stream_prompt_with_context(
-            llm_manager=llm_manager,
-            prompt_manager=prompt_manager,
-            conversation_manager=conversation_manager,
-            prompt_id=prompt_id,
+        with bind_usage_context(
             request_id=request_id,
-            variables=variables,
-            history=history_payload,
-            conversation_id=conversation_id,
-            disconnect_checker=http_request.is_disconnected,
-        )
-        try:
-            async for event in event_stream:
-                yield sse_serializer.serialize(event)
-        finally:
-            aclose = getattr(event_stream, "aclose", None)
-            if callable(aclose):
-                outcome = aclose()
-                if inspect.isawaitable(outcome):
-                    await outcome
+            feature=payload.agent,
+            module="intelligence",
+        ):
+            event_stream = streaming_manager.stream_prompt_with_context(
+                llm_manager=llm_manager,
+                prompt_manager=prompt_manager,
+                conversation_manager=conversation_manager,
+                prompt_id=prompt_id,
+                request_id=request_id,
+                variables=variables,
+                history=history_payload,
+                conversation_id=conversation_id,
+                disconnect_checker=http_request.is_disconnected,
+            )
+            try:
+                async for event in event_stream:
+                    yield sse_serializer.serialize(event)
+            finally:
+                aclose = getattr(event_stream, "aclose", None)
+                if callable(aclose):
+                    outcome = aclose()
+                    if inspect.isawaitable(outcome):
+                        await outcome
 
     headers = {**SECURITY_HEADERS, **SSE_RESPONSE_HEADERS}
     return StreamingResponse(

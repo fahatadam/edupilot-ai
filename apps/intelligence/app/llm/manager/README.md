@@ -109,4 +109,4 @@ Adding a new provider (e.g., OpenAI or Anthropic) requires zero changes to `LLMM
 
 ## 8. Scope Boundaries (Subsequent Phase 2 Tasks)
 
-`LLMManager` intentionally excludes public gateway request/response schema redesign (Task 05), prompt templates (Task 06), conversation memory (Task 07), SSE HTTP endpoints (Task 08), retry/circuit-breaker policies (Task 10), token cost persistence (Task 11), and public gateway route cutover (Task 12).
+`LLMManager` centralizes Task 11 usage observation for `generate`, `generate_structured`, and `stream` (including timing, outcomes, retry context, and streaming TTFT), but intentionally excludes public gateway request/response schema redesign (Task 05), prompt templates (Task 06), conversation memory (Task 07), SSE HTTP endpoints (Task 08), retry/circuit-breaker policies (Task 10), production usage persistence, and public gateway route cutover (Task 12). See [AI usage and cost monitoring](../../../../../docs/ai/usage-cost-monitoring.md).

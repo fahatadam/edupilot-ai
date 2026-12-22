@@ -284,6 +284,7 @@ Health checks (`/health`, `/ready`) should use short probe timeouts (e.g., `3,00
 - **Allowed minimum context:** `studyLevel`, `careerGoal`, bounded `history`, current user question, and _(future)_ authorized RAG chunk excerpts tied to the student.
 - **Strictly excluded:** Full student profiles, passwords, Supabase JWTs, service-role keys, unrelated personal data, and full database rows.
 - **Retention & training:** Operational logs exclude all prompt/response contents and bearer tokens. Provider adapters must disable application-side storage (`store=False` on OpenAI) and verify zero-training / retention terms before pilot traffic (applies equally to Gemini).
+- **Usage monitoring:** Token/cost/performance metadata is recorded centrally by the Intelligence Service using allowlisted operational fields only; prompts, responses, tool arguments, student identifiers, credentials, and raw provider payloads are excluded. See [AI usage and cost monitoring](../ai/usage-cost-monitoring.md).
 
 ---
 

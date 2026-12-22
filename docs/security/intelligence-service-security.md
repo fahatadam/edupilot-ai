@@ -54,6 +54,9 @@ Configuration is centralized in `apps/intelligence/app/core/config.py` using **P
 | `MODEL_TIMEOUT_SECONDS`   | No                                   | `45`                               |   No    | Outbound provider timeout (`1..50`, below NestJS `55s`)                            |
 | `LOG_LEVEL`               | No                                   | `INFO`                             |   No    | `DEBUG \| INFO \| WARNING \| ERROR`                                                |
 | `LOG_FORMAT`              | No                                   | `json`                             |   No    | `json \| text` (must be `json` in `staging`/`production`)                          |
+| `USAGE_TRACKING_ENABLED`  | No                                   | `true`                             |   No    | Enables centralized usage, cost, metrics, and safe usage-log recording             |
+| `USAGE_IN_MEMORY_MAX_RECORDS` | No                               | `10000`                            |   No    | Bounded local in-memory usage record buffer (`1..1000000`)                         |
+| `MODEL_PRICING_JSON`      | No                                   | `[]`                               |   No    | Operator-supplied verified pricing definitions; empty means cost is unavailable    |
 | `MAX_REQUEST_BYTES`       | No                                   | `1000000`                          |   No    | Streamed request body size ceiling (`1024..10000000`)                              |
 | `ALLOWED_HOSTS`           | Recommended (`staging`/`production`) | `""` (disabled)                    |   No    | Comma-separated `TrustedHostMiddleware` allowlist                                  |
 
@@ -124,10 +127,12 @@ FastAPI never trusts a `studentId` as proof of authorization on its own and hold
 
 ## 7. Logging & Sensitive Information Protection
 
-- `JsonFormatter` and `TextFormatter` emit **allowlisted operational fields only**: `timestamp`, `level`, `event`, `request_id`, `method`, `status`, `duration_ms`.
-- `sanitize_log_event()` redacts accidental `Bearer <token>` strings (`Bearer [REDACTED]`).
+- `JsonFormatter` and `TextFormatter` emit **allowlisted operational fields only**: HTTP fields (`request_id`, `method`, `status`, `duration_ms`) plus approved AI usage metadata (`record_id`, provider, model, feature, `application_module`, operation, outcome, latency/TTFT, token counts, estimated costs, pricing version, error category, retry/attempt, streaming/tool status, workflow/cycle, environment, timestamp). The serialized field is `application_module` to avoid colliding with Python's built-in `LogRecord.module`.
+- `sanitize_log_event()` redacts accidental bearer/Authorization/Basic credentials, common API-key patterns, and secret assignments. Non-primitive log values and non-finite numbers are filtered.
+- `SafeLogger` drops non-allowlisted fields and emits only `llm_usage` or generic `usage_tracking_failed` events for observability; provider exception details are never included.
 - External loggers (`httpx`, `httpcore`, `openai`, `google`, `google_genai`, `urllib3`) are pinned to `WARNING` even when `LOG_LEVEL=DEBUG`.
-- Prompts, student context, uploaded documents, authorization headers, and API keys are **never** logged.
+- Prompts, student messages, generated responses, student context, uploaded documents, tool arguments, student identifiers, raw provider payloads, authorization headers, and API keys are **never** included in usage records or ordinary logs.
+- Usage data is operational metadata only. The Intelligence Service writes local bounded records (no student database credentials); any future persistent sink must enforce least-privilege reads, service-path writes, deduplication, retention, and access restrictions. Per-student attribution is not implemented.
 - Unhandled exceptions emit a generic `500 INTERNAL_ERROR` JSON response without stack traces.
 
 ---

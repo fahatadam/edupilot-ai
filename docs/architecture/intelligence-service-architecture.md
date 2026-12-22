@@ -189,7 +189,7 @@ flowchart TD
 - **Service-to-service authentication:** Constant-time shared bearer secret (`AI_ENGINE_SHARED_SECRET`, ≥32 chars, placeholders rejected). Production traffic requires private networking plus TLS/mTLS.
 - **Database isolation:** NestJS executes reads with the student's JWT so PostgreSQL RLS always applies. `SUPABASE_SERVICE_ROLE_KEY` is confined in code to `DatabaseService.forAiWrites()` (`rpc/append_ai_turn`).
 - **Prompt safety:** Student context, history, and future RAG chunks are serialized inside a JSON user-message envelope — never interpolated into system instructions.
-- **Privacy-safe observability:** Logs emit `timestamp`, `level`, `event`, `request_id`, `method`, `status`, and `duration_ms` only. Prompts, documents, tokens, and API keys are never logged.
+- **Privacy-safe observability:** Structured logs emit only allowlisted HTTP fields and operational AI usage metadata (provider/model, non-sensitive attribution, latency/TTFT, token counts, estimated costs, outcomes, retry/streaming/tool metadata). Prompts, messages, responses, documents, tool arguments, student identifiers, credentials, and raw provider payloads are never logged. See [AI usage and cost monitoring](../ai/usage-cost-monitoring.md).
 
 See [Intelligence Service Security](../security/intelligence-service-security.md) for full environment separation, `.gitignore`, header, and rotation details.
 

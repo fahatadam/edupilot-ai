@@ -51,6 +51,7 @@ def build_lifespan(
 
         await manager.startup(strict=False)
         application.state.llm_manager = manager
+        application.state.observability_manager = manager.observability
         application.state.prompt_manager = (
             prompt_manager if prompt_manager is not None else build_prompt_manager()
         )

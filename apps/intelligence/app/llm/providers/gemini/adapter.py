@@ -17,6 +17,7 @@ from app.llm.contracts import (
     StructuredOutputResponse,
     StructuredOutputSpec,
     TokenUsage,
+    merge_cumulative_usage,
 )
 from app.llm.exceptions import InvalidGenerationRequestError, ProviderError
 from app.llm.providers.gemini.capabilities import (
@@ -180,7 +181,7 @@ class GeminiProvider:
                     last_finish = chunk_finish
                 chunk_usage = map_usage_metadata(getattr(chunk, "usage_metadata", None))
                 if chunk_usage is not None:
-                    last_usage = chunk_usage
+                    last_usage = merge_cumulative_usage(last_usage, chunk_usage)
                 for event in chunk_to_stream_events(
                     chunk,
                     model=model,
@@ -204,6 +205,7 @@ class GeminiProvider:
                 request_id=request.request_id,
                 error_category=translated.category,
                 error_message=translated.message,
+                usage=last_usage,
             )
         finally:
             if owns_client:

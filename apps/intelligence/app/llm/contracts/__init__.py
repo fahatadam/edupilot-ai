@@ -39,7 +39,7 @@ from app.llm.contracts.tools import (
     validate_tool_call_id,
     validate_tool_name,
 )
-from app.llm.contracts.usage import TokenUsage
+from app.llm.contracts.usage import TokenUsage, merge_cumulative_usage
 
 __all__ = [
     "CONTRACT_SCHEMA_VERSION",
@@ -67,6 +67,7 @@ __all__ = [
     "ToolChoiceMode",
     "ToolDeclaration",
     "ensure_json_safe_value",
+    "merge_cumulative_usage",
     "validate_conversation_history",
     "validate_json_schema_definition",
     "validate_model_identifier",

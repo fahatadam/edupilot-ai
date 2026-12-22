@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 from google.genai import errors, types
@@ -75,21 +76,47 @@ def map_usage_metadata(usage: object) -> TokenUsage | None:
     """Normalize Gemini GenerateContentResponseUsageMetadata when available."""
     if usage is None:
         return None
-    prompt = getattr(usage, "prompt_token_count", None)
-    completion = getattr(usage, "candidates_token_count", None)
-    total = getattr(usage, "total_token_count", None)
-    cached = getattr(usage, "cached_content_token_count", None)
-    thoughts = getattr(usage, "thoughts_token_count", None)
-    reasoning = thoughts if isinstance(thoughts, int) and not isinstance(thoughts, bool) else None
-    if all(value is None for value in (prompt, completion, total, cached, reasoning)):
+    prompt = _safe_usage_count(_read_usage_value(usage, "prompt_token_count"))
+    completion = _safe_usage_count(_read_usage_value(usage, "candidates_token_count"))
+    total = _safe_usage_count(_read_usage_value(usage, "total_token_count"))
+    cached = _safe_usage_count(_read_usage_value(usage, "cached_content_token_count"))
+    reasoning = _safe_usage_count(_read_usage_value(usage, "thoughts_token_count"))
+    tool_use_prompt = _safe_usage_count(_read_usage_value(usage, "tool_use_prompt_token_count"))
+    if all(
+        value is None for value in (prompt, completion, total, cached, reasoning, tool_use_prompt)
+    ):
         return None
+
+    # Preserve provider-reported values while dropping internally contradictory fields
+    # instead of crashing an otherwise successful model response.
+    if cached is not None and prompt is not None and cached > prompt:
+        cached = None
+    if (
+        total is not None
+        and (prompt is not None or completion is not None)
+        and total < (prompt or 0) + (completion or 0)
+    ):
+        total = None
     return TokenUsage(
         prompt_tokens=prompt,
         completion_tokens=completion,
         total_tokens=total,
         cached_tokens=cached,
         reasoning_tokens=reasoning,
+        tool_use_prompt_tokens=tool_use_prompt,
     )
+
+
+def _safe_usage_count(value: object) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return value
+    return None
+
+
+def _read_usage_value(usage: object, field: str) -> object:
+    if isinstance(usage, Mapping):
+        return usage.get(field)
+    return getattr(usage, field, None)
 
 
 def build_contents(request: GenerationRequest) -> list[types.Content]:
@@ -206,8 +233,9 @@ def _extract_response_metadata(response: Any) -> dict[str, object]:
         metadata["model_version"] = model_version
     usage = getattr(response, "usage_metadata", None)
     thoughts_tokens = getattr(usage, "thoughts_token_count", None) if usage is not None else None
-    if isinstance(thoughts_tokens, int):
-        metadata["thoughts_tokens"] = thoughts_tokens
+    safe_thoughts = _safe_usage_count(thoughts_tokens)
+    if safe_thoughts is not None:
+        metadata["thoughts_tokens"] = safe_thoughts
     prompt_feedback = getattr(response, "prompt_feedback", None)
     block_reason = getattr(prompt_feedback, "block_reason", None) if prompt_feedback else None
     if block_reason is not None:

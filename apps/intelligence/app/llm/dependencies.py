@@ -16,6 +16,7 @@ from app.llm.providers.gemini import (
     create_managed_gemini_provider,
     is_gemini_configured,
 )
+from app.observability.dependencies import build_observability_manager
 
 
 def build_llm_manager(settings: Settings) -> LLMManager:
@@ -36,6 +37,7 @@ def build_llm_manager(settings: Settings) -> LLMManager:
     manager = LLMManager(
         default_provider=default_provider,
         default_model=default_model,
+        observability=build_observability_manager(settings),
     )
 
     if settings.model_provider == "gemini" or is_gemini_configured(settings):

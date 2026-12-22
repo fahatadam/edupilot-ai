@@ -7,6 +7,9 @@ and `ToolExecutor` before any handler runs.
 
 from __future__ import annotations
 
+import re
+import uuid
+
 from app.llm.contracts import (
     ChatMessage,
     GenerationRequest,
@@ -14,6 +17,7 @@ from app.llm.contracts import (
     ToolCallRequest,
 )
 from app.llm.manager import LLMManager
+from app.observability.context import bind_usage_context
 from app.tools.exceptions import ToolLoopLimitError
 from app.tools.executor import ToolExecutor
 from app.tools.models import (
@@ -93,6 +97,17 @@ class ToolManager:
         running_history: list[ChatMessage] = list(request.history)
         all_results: list[ToolExecutionResult] = []
         executed_sensitive_ids: set[str] = set()
+        workflow_candidate = context.request_id or request.request_id
+        workflow_id = (
+            workflow_candidate
+            if workflow_candidate and re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", workflow_candidate)
+            else f"workflow-{uuid.uuid4().hex}"
+        )
+        trusted_feature = (
+            context.feature
+            if context.feature and re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,79}", context.feature)
+            else None
+        )
 
         for cycle in range(1, cycle_limit + 1):
             cycle_request = request.model_copy(
@@ -101,7 +116,15 @@ class ToolManager:
                     "tools": declarations,
                 }
             )
-            response = await llm_manager.generate(cycle_request, provider_id=provider_id)
+            with bind_usage_context(
+                feature=trusted_feature,
+                workflow_id=workflow_id,
+                tool_call_cycle=cycle,
+            ):
+                response = await llm_manager.generate(
+                    cycle_request,
+                    provider_id=provider_id,
+                )
 
             if not response.has_tool_calls:
                 return ToolWorkflowResult(
