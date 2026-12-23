@@ -32,15 +32,19 @@ Copy `.env.example` to `.env` inside `apps/intelligence/`:
 - `HOST` (`127.0.0.1` locally; containers bind `0.0.0.0`) / `PORT` (default `8000`).
 - `API_DOCS_ENABLED`: Optional override (defaults to `true` in dev/test, `false` in staging/production).
 - `AI_ENGINE_SHARED_SECRET`: Unique random secret (≥32 chars) matching NestJS. Mandatory in staging/production; placeholders and whitespace are rejected.
-- `MODEL_PROVIDER`: `disabled` (safe default), `openai` (implemented optional adapter), or `gemini` (structural placeholder — returns `503 PROVIDER_NOT_CONFIGURED`).
+- `MODEL_PROVIDER`: `disabled` (safe default), `openai` (implemented optional adapter), or `gemini` (implemented primary provider adapter).
 - `OPENAI_API_KEY` / `OPENAI_MODEL`: Required only when `MODEL_PROVIDER=openai`.
-- `GEMINI_API_KEY` / `GEMINI_MODEL`: Reserved placeholders for the upcoming Gemini adapter.
+- `GEMINI_API_KEY` / `GEMINI_MODEL`: Required only when `MODEL_PROVIDER=gemini`.
 - `MODEL_TIMEOUT_SECONDS`: Bounded upstream timeout (`1..50`, default `45`).
 - `LOG_LEVEL` (`INFO` default; external SDK/HTTP loggers pinned to `WARNING`) / `LOG_FORMAT` (`json` default; must be `json` in staging/production).
+- `USAGE_TRACKING_ENABLED`: Enables centralized token/cost/model usage tracking, metrics, and safe usage logs (default `true`).
+- `USAGE_IN_MEMORY_MAX_RECORDS`: Bounded local in-memory usage buffer (`1..1000000`, default `10000`).
+- `MODEL_PRICING_JSON`: Operator-supplied, provider-verified pricing definitions as a JSON array; empty means usage is tracked but estimated cost is unavailable.
 - `MAX_REQUEST_BYTES`: Streamed request size cap (default `1,000,000` bytes).
 - `ALLOWED_HOSTS`: Optional comma-separated `TrustedHostMiddleware` allowlist (recommended in staging/production).
 
 See [SECURITY.md](./SECURITY.md) for secret-handling rules, rotation procedures, and how to report suspected exposure.
+See [AI token usage, cost, and model monitoring](../../docs/ai/usage-cost-monitoring.md) for the observability contracts, pricing configuration, persistence boundary, and privacy rules.
 
 `Settings` loads `apps/intelligence/.env` relative to the package directory, regardless of caller working directory.
 
@@ -101,6 +105,8 @@ pnpm test:bridge
 | `app/providers/`                              | `ModelProvider` Protocol, registry, factory, `adapters/openai.py`                                                                     | Implemented              |
 | `app/providers/adapters/gemini.py`            | Structural placeholder for future Gemini adapter                                                                                      | Placeholder              |
 | `app/services/`                               | `IntelligenceService`, `context_service`, `health_service`                                                                            | Implemented              |
+| `app/usage/`                                  | Provider-independent token collection, pricing registry, Decimal cost calculator, bounded repository, usage tracker                   | Implemented              |
+| `app/observability/`                          | Trusted usage context, central observability manager, metrics aggregates, safe structured logging, FastAPI wiring                     | Implemented              |
 | `app/prompts/`                                | Versioned prompt templates & registry                                                                                                 | Reserved                 |
 | `app/rag/`                                    | Retrieval-augmented generation pipeline                                                                                               | Reserved                 |
 | `app/document_processing/`                    | Safe document extraction & chunking                                                                                                   | Reserved                 |

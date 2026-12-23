@@ -26,10 +26,18 @@ This guide covers developer security practices for `apps/intelligence/`. For the
 ## Internal Authentication Expectations
 
 - FastAPI accepts **no** direct browser traffic. CORS is deliberately disabled.
-- Every protected endpoint (`POST /v1/agents/respond`, `GET /ready`) requires `Authorization: Bearer <AI_ENGINE_SHARED_SECRET>`.
+- Every protected endpoint (`POST /v1/agents/respond`, `POST /v1/agents/stream`, `GET /ready`) requires `Authorization: Bearer <AI_ENGINE_SHARED_SECRET>`.
 - Tokens are verified using constant-time comparison (`secrets.compare_digest`).
 - Missing or invalid credentials return `401 UNAUTHORIZED`; unconfigured/placeholder secrets fail closed with `503 SERVICE_UNAVAILABLE`.
 - Do **not** add Supabase database credentials or browser-based student authentication to this service. NestJS owns student identity, authorization, and RLS data access.
+
+## Usage Monitoring Privacy
+
+- Usage records and structured `llm_usage` logs contain only allowlisted operational metadata (provider, model, feature/module slugs, timings, token counts, cost estimates, outcomes, retry/stream/tool counters, and pricing version).
+- Never add student messages, system/user prompts, generated responses, tool arguments, student identifiers, raw provider payloads, API keys, or authentication tokens to usage metadata or logs.
+- `SafeLogger` drops non-allowlisted fields and redacts credential patterns. Monitoring failures must never interrupt model generation or expose raw exception details.
+- The local usage repository is bounded and in-memory; do not treat it as durable student data or production billing evidence. Any future persistent sink requires access controls, retention, deduplication, and privacy review before use.
+- See [AI usage and cost monitoring](../../docs/ai/usage-cost-monitoring.md) for the full data contract and persistence boundary.
 
 ## Reporting a Suspected Secret Exposure
 

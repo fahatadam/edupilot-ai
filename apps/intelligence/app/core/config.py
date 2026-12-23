@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # Logging & observability
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["json", "text"] = "json"
+    usage_tracking_enabled: bool = True
+    usage_in_memory_max_records: int = Field(default=10_000, ge=1, le=1_000_000)
+    model_pricing_json: str = "[]"
 
     # Request protection
     max_request_bytes: int = Field(default=DEFAULT_MAX_REQUEST_BYTES, ge=1_024, le=10_000_000)
@@ -100,6 +103,11 @@ class Settings(BaseSettings):
             "expose_docs": self.expose_docs,
             "log_level": self.log_level,
             "log_format": self.log_format,
+            "usage_tracking_enabled": self.usage_tracking_enabled,
+            "usage_in_memory_max_records": self.usage_in_memory_max_records,
+            "model_pricing_configured": bool(
+                self.model_pricing_json.strip() and self.model_pricing_json.strip() != "[]"
+            ),
             "max_request_bytes": self.max_request_bytes,
             "allowed_hosts_configured": bool(self.allowed_hosts),
             "internal_auth_configured": bool(

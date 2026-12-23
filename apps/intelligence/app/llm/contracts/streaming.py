@@ -13,6 +13,7 @@ from app.llm.contracts.common import (
     validate_safe_metadata_dict,
 )
 from app.llm.contracts.enums import FinishReason, StreamEventType
+from app.llm.contracts.tools import ToolCallRequest
 from app.llm.contracts.usage import TokenUsage
 from app.llm.exceptions.provider import ProviderErrorCategory
 
@@ -26,6 +27,7 @@ class StreamEvent(BaseModel):
     provider: str = Field(min_length=1, max_length=64)
     model: str = Field(min_length=1, max_length=200)
     delta: str | None = None
+    tool_calls: tuple[ToolCallRequest, ...] = Field(default=())
     finish_reason: FinishReason | None = None
     usage: TokenUsage | None = None
     request_id: str | None = Field(default=None, min_length=1, max_length=128)
@@ -57,6 +59,8 @@ class StreamEvent(BaseModel):
     def validate_event_fields(self) -> StreamEvent:
         if self.event_type is StreamEventType.TEXT_DELTA and self.delta is None:
             raise ValueError("TEXT_DELTA stream events must include delta text")
+        if self.event_type is StreamEventType.TOOL_CALL and not self.tool_calls:
+            raise ValueError("TOOL_CALL stream events must include at least one tool call")
         if self.event_type is StreamEventType.ERROR and (
             self.error_category is None or not self.error_message
         ):

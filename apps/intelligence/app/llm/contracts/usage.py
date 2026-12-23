@@ -33,6 +33,7 @@ class TokenUsage(BaseModel):
         validation_alias=AliasChoices("cached_tokens", "cached_input_tokens"),
     )
     reasoning_tokens: StrictInt | None = Field(default=None, ge=0)
+    tool_use_prompt_tokens: StrictInt | None = Field(default=None, ge=0)
 
     @property
     def input_tokens(self) -> int | None:
@@ -66,3 +67,48 @@ class TokenUsage(BaseModel):
                     f"prompt_tokens + completion_tokens ({minimum_expected})."
                 )
         return self
+
+
+def _newer_count(previous: int | None, latest: int | None) -> int | None:
+    return latest if latest is not None else previous
+
+
+def merge_cumulative_usage(
+    previous: TokenUsage | None,
+    latest: TokenUsage | None,
+) -> TokenUsage | None:
+    """Merge cumulative streaming usage snapshots without summing or double counting.
+
+    Providers such as Gemini report cumulative usage that may omit previously
+    reported fields on later chunks. Newer non-null values win; missing fields fall
+    back to the prior snapshot. Contradictory derived fields are dropped rather than
+    fabricating values or discarding valid token counts. Providers that report
+    incremental deltas must accumulate them in their adapter before mapping to
+    `TokenUsage`. No field is fabricated when both snapshots omit it.
+    """
+    if previous is None:
+        return latest
+    if latest is None:
+        return previous
+    prompt = _newer_count(previous.prompt_tokens, latest.prompt_tokens)
+    completion = _newer_count(previous.completion_tokens, latest.completion_tokens)
+    total = _newer_count(previous.total_tokens, latest.total_tokens)
+    cached = _newer_count(previous.cached_tokens, latest.cached_tokens)
+    reasoning = _newer_count(previous.reasoning_tokens, latest.reasoning_tokens)
+    tool_use = _newer_count(previous.tool_use_prompt_tokens, latest.tool_use_prompt_tokens)
+    if cached is not None and prompt is not None and cached > prompt:
+        cached = None
+    if (
+        total is not None
+        and (prompt is not None or completion is not None)
+        and total < (prompt or 0) + (completion or 0)
+    ):
+        total = None
+    return TokenUsage(
+        prompt_tokens=prompt,
+        completion_tokens=completion,
+        total_tokens=total,
+        cached_tokens=cached,
+        reasoning_tokens=reasoning,
+        tool_use_prompt_tokens=tool_use,
+    )

@@ -19,6 +19,7 @@ from app.llm.contracts.enums import (
     StreamEventType,
     StructuredOutputFormat,
     StructuredValidationStatus,
+    ToolChoiceMode,
 )
 from app.llm.contracts.generation import GenerationRequest
 from app.llm.contracts.messages import ChatMessage, LLMMessage, validate_conversation_history
@@ -32,7 +33,13 @@ from app.llm.contracts.structured_output import (
     validate_json_schema_definition,
     validate_parsed_against_json_schema,
 )
-from app.llm.contracts.usage import TokenUsage
+from app.llm.contracts.tools import (
+    ToolCallRequest,
+    ToolDeclaration,
+    validate_tool_call_id,
+    validate_tool_name,
+)
+from app.llm.contracts.usage import TokenUsage, merge_cumulative_usage
 
 __all__ = [
     "CONTRACT_SCHEMA_VERSION",
@@ -56,7 +63,11 @@ __all__ = [
     "StructuredOutputSpec",
     "StructuredValidationStatus",
     "TokenUsage",
+    "ToolCallRequest",
+    "ToolChoiceMode",
+    "ToolDeclaration",
     "ensure_json_safe_value",
+    "merge_cumulative_usage",
     "validate_conversation_history",
     "validate_json_schema_definition",
     "validate_model_identifier",
@@ -64,4 +75,6 @@ __all__ = [
     "validate_provider_identifier",
     "validate_request_identifier",
     "validate_safe_metadata_dict",
+    "validate_tool_call_id",
+    "validate_tool_name",
 ]

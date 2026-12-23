@@ -17,6 +17,7 @@ from app.llm.contracts import (
     StructuredOutputResponse,
     StructuredOutputSpec,
     TokenUsage,
+    merge_cumulative_usage,
 )
 from app.llm.exceptions import InvalidGenerationRequestError, ProviderError
 from app.llm.providers.gemini.capabilities import (
@@ -34,7 +35,7 @@ from app.llm.providers.gemini.mapping import (
     _extract_first_finish_reason,
     build_contents,
     build_generation_config,
-    chunk_to_stream_event,
+    chunk_to_stream_events,
     map_usage_metadata,
     normalize_generation_response,
     normalize_structured_response,
@@ -180,13 +181,12 @@ class GeminiProvider:
                     last_finish = chunk_finish
                 chunk_usage = map_usage_metadata(getattr(chunk, "usage_metadata", None))
                 if chunk_usage is not None:
-                    last_usage = chunk_usage
-                event = chunk_to_stream_event(
+                    last_usage = merge_cumulative_usage(last_usage, chunk_usage)
+                for event in chunk_to_stream_events(
                     chunk,
                     model=model,
                     request_id=request.request_id,
-                )
-                if event is not None:
+                ):
                     yield event
             yield StreamEvent(
                 event_type=StreamEventType.COMPLETED,
@@ -205,6 +205,7 @@ class GeminiProvider:
                 request_id=request.request_id,
                 error_category=translated.category,
                 error_message=translated.message,
+                usage=last_usage,
             )
         finally:
             if owns_client:

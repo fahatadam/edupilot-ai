@@ -20,6 +20,9 @@ from app.llm.exceptions import ProviderError, ProviderErrorCategory
 from app.llm.manager import LLMManager
 from app.prompts.exceptions import PromptError
 from app.prompts.manager import PromptManager
+from app.streaming.exceptions import StreamingError
+from app.structured_output.exceptions import StructuredOutputError
+from app.tools.exceptions import ToolError
 
 _DEFAULT_SETTINGS = get_settings()
 logger = configure_logging(_DEFAULT_SETTINGS.log_level, _DEFAULT_SETTINGS.log_format)
@@ -159,6 +162,20 @@ def _register_exception_handlers(application: FastAPI) -> None:
 
     @application.exception_handler(ConversationError)
     async def conversation_error(request: Request, error: ConversationError) -> JSONResponse:
+        return _failure(request, error.status_code, error.code, error.message)
+
+    @application.exception_handler(StreamingError)
+    async def streaming_error(request: Request, error: StreamingError) -> JSONResponse:
+        return _failure(request, error.status_code, error.code, error.message)
+
+    @application.exception_handler(ToolError)
+    async def tool_error(request: Request, error: ToolError) -> JSONResponse:
+        return _failure(request, error.status_code, error.code, error.message)
+
+    @application.exception_handler(StructuredOutputError)
+    async def structured_output_error(
+        request: Request, error: StructuredOutputError
+    ) -> JSONResponse:
         return _failure(request, error.status_code, error.code, error.message)
 
     @application.exception_handler(Exception)

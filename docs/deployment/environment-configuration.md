@@ -41,18 +41,24 @@ JWKS are fetched from SUPABASE_URL/auth/v1/.well-known/jwks.json. Issuer default
 
 ## AI engine
 
-| Variable                | Requirement                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| APP_ENV                 | development/test/production, default development                              |
-| PORT                    | Default engine port setting 8000; CLI/container launch must use the same port |
-| LOG_LEVEL               | DEBUG/INFO/WARNING/ERROR                                                      |
-| AI_ENGINE_SHARED_SECRET | Server-only matching secret; mandatory in production                          |
-| MODEL_PROVIDER          | disabled (default) or openai                                                  |
-| OPENAI_API_KEY          | Private provider credential, required only for openai                         |
-| OPENAI_MODEL            | Explicit model selection, required only for openai                            |
-| MODEL_TIMEOUT_SECONDS   | 1–50, default 45                                                              |
+| Variable                    | Requirement                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| APP_ENV                     | development/test/production, default development                                 |
+| PORT                        | Default engine port setting 8000; CLI/container launch must use the same port    |
+| LOG_LEVEL                   | DEBUG/INFO/WARNING/ERROR                                                         |
+| LOG_FORMAT                  | json/text (must be json in staging and production)                               |
+| USAGE_TRACKING_ENABLED      | true/false, default true; disables recording, metrics, and usage logs when false |
+| USAGE_IN_MEMORY_MAX_RECORDS | 1-1000000, default 10000; bounded local in-memory usage buffer                   |
+| MODEL_PRICING_JSON          | Operator-supplied provider-verified pricing JSON; empty means cost unavailable   |
+| AI_ENGINE_SHARED_SECRET     | Server-only matching secret; mandatory in production                             |
+| MODEL_PROVIDER              | disabled (default), openai, or gemini                                            |
+| OPENAI_API_KEY              | Private provider credential, required only for openai                            |
+| OPENAI_MODEL                | Explicit model selection, required only for openai                               |
+| GEMINI_API_KEY              | Private provider credential, required only for gemini                            |
+| GEMINI_MODEL                | Explicit model selection, required only for gemini                               |
+| MODEL_TIMEOUT_SECONDS       | 1–50, default 45                                                                 |
 
-The AI engine deliberately has no Supabase credential because NestJS supplies approved scoped context. Missing provider configuration returns PROVIDER_NOT_CONFIGURED; no successful model response is fabricated.
+The AI engine deliberately has no Supabase credential because NestJS supplies approved scoped context. Missing provider configuration returns PROVIDER_NOT_CONFIGURED; no successful model response is fabricated. Model pricing is never hardcoded: `MODEL_PRICING_JSON` must contain operator-verified rates before cost estimates become available, and calculated costs are local estimates rather than provider invoices. See [AI usage and cost monitoring](../ai/usage-cost-monitoring.md).
 
 ## Root / Compose
 
