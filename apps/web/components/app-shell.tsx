@@ -19,6 +19,7 @@ import {
   ArrowUpRight,
   RotateCcw,
   FlaskConical,
+  ChartNoAxesCombined,
 } from 'lucide-react';
 import { Brand } from './brand';
 import { PreviewNotice } from './preview-notice';
@@ -29,7 +30,6 @@ import { useWorkspace } from '@/hooks/use-api';
 import {
   Button,
   Input,
-  Badge,
   Dialog,
   DialogTrigger,
   DialogContent,
@@ -45,6 +45,7 @@ import {
 const navigation = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/researchmate', label: 'ResearchMate', icon: FlaskConical },
+  { href: '/dashboard/datalab', label: 'DataLab', icon: ChartNoAxesCombined },
   { href: '/edututor', label: 'EduTutor', icon: BookOpen },
   { href: '/mentor', label: 'My Mentor', icon: Compass },
   { href: '/academy', label: 'Learning Academy', icon: GraduationCap },
@@ -68,9 +69,9 @@ function Navigation({ close }: { close?: () => void }) {
         </Link>
       ))}
       <span className="nav-caption nav-section">EXPLORE</span>
-      <Link href="/modules/datalab" onClick={close}>
+      <Link href="/modules/eduworkspace" onClick={close}>
         <ArrowUpRight size={19} />
-        The ecosystem <Badge>Soon</Badge>
+        The ecosystem
       </Link>
       <Link
         className="settings-link"
@@ -162,7 +163,7 @@ function ConnectedAppShell({ children, name }: { children: React.ReactNode; name
             <DialogTrigger asChild>
               <Button variant="ghost" className="search-trigger">
                 <Search size={18} />
-                <span>Find your next step…</span>
+                <span>Find your next stepÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦</span>
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -245,7 +246,7 @@ function ConnectedAppShell({ children, name }: { children: React.ReactNode; name
         </main>
         <footer className="app-footer">
           {previewApi
-            ? 'Preview workspace · changes are stored only in memory.'
+            ? 'Preview workspace Ãƒâ€šÃ‚Â· changes are stored only in memory.'
             : 'Your learning journey is private.'}{' '}
           <Link href="/settings">Privacy & account</Link>
         </footer>
