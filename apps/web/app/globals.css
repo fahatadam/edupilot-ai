@@ -2,6 +2,7 @@
 @import './dashboard.css';
 @import './dashboard-workspaces.css';
 @import './dashboard-supporting.css';
+@import './researchmate.css';
 @source "../../../packages/ui/src";
 :root {
   --navy: #142b4a;

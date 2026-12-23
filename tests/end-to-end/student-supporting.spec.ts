@@ -185,7 +185,7 @@ test('all sidebar routes navigate to one responsive frontend shell', async ({ pa
     ['Dashboard', '/dashboard'],
     ['My Activity', '/dashboard/activity'],
     ['EduTutor', '/dashboard/edututor'],
-    ['ResearchMate Soon', '/dashboard/coming-soon/researchmate'],
+    ['ResearchMate', '/dashboard/researchmate'],
     ['DataLab Soon', '/dashboard/coming-soon/datalab'],
     ['EduWorkspace Soon', '/dashboard/coming-soon/eduworkspace'],
     ['Learning Academy', '/dashboard/academy'],
@@ -218,7 +218,7 @@ test('all sidebar routes navigate to one responsive frontend shell', async ({ pa
     '/dashboard/settings',
     '/dashboard/notifications',
     '/dashboard/support',
-    '/dashboard/coming-soon/researchmate',
+    '/dashboard/researchmate',
   ]) {
     await page.goto(route);
     for (const width of [320, 390, 768, 1024, 1440]) {
