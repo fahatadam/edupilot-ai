@@ -105,7 +105,7 @@ test('notifications support read, delete, category and empty states', async ({ p
   await page.getByRole('tab', { name: 'Unread (3)' }).click();
   await expect(page.locator('.d-notification-list article')).toHaveCount(3);
   await page.getByRole('button', { name: 'Mark all as read', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Youâ€™re all caught up' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'You’re all caught up' })).toBeVisible();
   await page.getByRole('tab', { name: 'All notifications (4)' }).click();
   await page.getByRole('combobox', { name: 'Notification category' }).selectOption('Mentor');
   await expect(page.locator('.d-notification-list article')).toHaveCount(1);
@@ -233,7 +233,7 @@ test('all sidebar routes navigate to one responsive frontend shell', async ({ pa
   const invalid = await page.goto('/dashboard/academy/courses/not-a-course');
   expect(invalid?.status()).toBe(404);
   await expect(
-    page.getByRole('heading', { name: 'This page isnâ€™t in your workspace.' }),
+    page.getByRole('heading', { name: 'This page isn’t in your workspace.' }),
   ).toBeVisible();
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);

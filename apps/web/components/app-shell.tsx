@@ -163,7 +163,7 @@ function ConnectedAppShell({ children, name }: { children: React.ReactNode; name
             <DialogTrigger asChild>
               <Button variant="ghost" className="search-trigger">
                 <Search size={18} />
-                <span>Find your next stepÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦</span>
+                <span>Find your next step…</span>
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -246,7 +246,7 @@ function ConnectedAppShell({ children, name }: { children: React.ReactNode; name
         </main>
         <footer className="app-footer">
           {previewApi
-            ? 'Preview workspace Ãƒâ€šÃ‚Â· changes are stored only in memory.'
+            ? 'Preview workspace · changes are stored only in memory.'
             : 'Your learning journey is private.'}{' '}
           <Link href="/settings">Privacy & account</Link>
         </footer>
