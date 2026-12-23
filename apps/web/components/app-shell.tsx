@@ -19,6 +19,7 @@ import {
   ArrowUpRight,
   RotateCcw,
   FlaskConical,
+  ChartNoAxesCombined,
 } from 'lucide-react';
 import { Brand } from './brand';
 import { PreviewNotice } from './preview-notice';
@@ -29,7 +30,6 @@ import { useWorkspace } from '@/hooks/use-api';
 import {
   Button,
   Input,
-  Badge,
   Dialog,
   DialogTrigger,
   DialogContent,
@@ -45,6 +45,7 @@ import {
 const navigation = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/researchmate', label: 'ResearchMate', icon: FlaskConical },
+  { href: '/dashboard/datalab', label: 'DataLab', icon: ChartNoAxesCombined },
   { href: '/edututor', label: 'EduTutor', icon: BookOpen },
   { href: '/mentor', label: 'My Mentor', icon: Compass },
   { href: '/academy', label: 'Learning Academy', icon: GraduationCap },
@@ -68,9 +69,9 @@ function Navigation({ close }: { close?: () => void }) {
         </Link>
       ))}
       <span className="nav-caption nav-section">EXPLORE</span>
-      <Link href="/modules/datalab" onClick={close}>
+      <Link href="/modules/eduworkspace" onClick={close}>
         <ArrowUpRight size={19} />
-        The ecosystem <Badge>Soon</Badge>
+        The ecosystem
       </Link>
       <Link
         className="settings-link"

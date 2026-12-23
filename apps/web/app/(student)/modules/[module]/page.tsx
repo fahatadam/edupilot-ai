@@ -9,6 +9,7 @@ import { ComingSoon } from '@/features/support/components/coming-soon';
 export default async function Page({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
   if (module === 'researchmate') redirect('/dashboard/researchmate');
+  if (module === 'datalab') redirect('/dashboard/datalab');
   if (frontendPreview() && legacyFutureModules[module])
     return <ComingSoon moduleId={legacyFutureModules[module]} />;
   const item = modules.find((m) => m.id === module && m.phase === 3);

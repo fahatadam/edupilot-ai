@@ -43,9 +43,8 @@ export const navigationGroups: { title: string; items: NavigationItem[] }[] = [
       },
       {
         title: 'DataLab',
-        href: '/dashboard/coming-soon/datalab',
+        href: '/dashboard/datalab',
         icon: ChartNoAxesCombined,
-        soon: true,
       },
       {
         title: 'EduWorkspace',
@@ -119,15 +118,6 @@ export const legacyDashboardPaths: Record<string, string> = {
 
 export const futureModules = [
   {
-    id: 'datalab',
-    title: 'DataLab',
-    purpose: 'Find meaning in your data.',
-    description:
-      'A planned workspace for exploring datasets, visualising findings and developing analytical confidence.',
-    icon: ChartNoAxesCombined,
-    capabilities: ['Explore datasets', 'Build clear visualisations', 'Explain your findings'],
-  },
-  {
     id: 'eduworkspace',
     title: 'EduWorkspace',
     purpose: 'A little more space for your ideas.',
@@ -187,7 +177,6 @@ export const futureModules = [
 ];
 
 export const legacyFutureModules: Record<string, string> = {
-  datalab: 'datalab',
   workspace: 'eduworkspace',
   talent: 'edutalent',
   opportunities: 'opportunityhub',
