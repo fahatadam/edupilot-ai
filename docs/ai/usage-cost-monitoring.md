@@ -38,14 +38,14 @@ All model interactions routed through `LLMManager` (`generate`, `generate_struct
 
 `app/llm/contracts/usage.py` defines the provider-independent `TokenUsage` contract:
 
-| Field | Meaning | Missing-value behavior |
-| :--- | :--- | :--- |
-| `prompt_tokens` (alias `input_tokens`) | Provider-reported input/prompt tokens | `None` |
-| `completion_tokens` (alias `output_tokens`) | Provider-reported output/candidate tokens | `None` |
-| `total_tokens` | Provider-reported total, when supplied | `None`; never inferred and presented as provider-reported |
-| `cached_tokens` | Cached input tokens, when supported | `None` |
-| `reasoning_tokens` | Thinking/reasoning tokens, when separately reported | `None` |
-| `tool_use_prompt_tokens` | Provider-reported tool-use prompt tokens, when supplied | `None` |
+| Field                                       | Meaning                                                 | Missing-value behavior                                    |
+| :------------------------------------------ | :------------------------------------------------------ | :-------------------------------------------------------- |
+| `prompt_tokens` (alias `input_tokens`)      | Provider-reported input/prompt tokens                   | `None`                                                    |
+| `completion_tokens` (alias `output_tokens`) | Provider-reported output/candidate tokens               | `None`                                                    |
+| `total_tokens`                              | Provider-reported total, when supplied                  | `None`; never inferred and presented as provider-reported |
+| `cached_tokens`                             | Cached input tokens, when supported                     | `None`                                                    |
+| `reasoning_tokens`                          | Thinking/reasoning tokens, when separately reported     | `None`                                                    |
+| `tool_use_prompt_tokens`                    | Provider-reported tool-use prompt tokens, when supplied | `None`                                                    |
 
 Rules:
 
@@ -59,13 +59,13 @@ Rules:
 
 The Gemini adapter maps the installed `google-genai` `GenerateContentResponseUsageMetadata` fields in `app/llm/providers/gemini/mapping.py`:
 
-| Gemini SDK field | Normalized field |
-| :--- | :--- |
-| `prompt_token_count` | `prompt_tokens` |
-| `candidates_token_count` | `completion_tokens` |
-| `total_token_count` | `total_tokens` |
-| `cached_content_token_count` | `cached_tokens` |
-| `thoughts_token_count` | `reasoning_tokens` |
+| Gemini SDK field              | Normalized field         |
+| :---------------------------- | :----------------------- |
+| `prompt_token_count`          | `prompt_tokens`          |
+| `candidates_token_count`      | `completion_tokens`      |
+| `total_token_count`           | `total_tokens`           |
+| `cached_content_token_count`  | `cached_tokens`          |
+| `thoughts_token_count`        | `reasoning_tokens`       |
 | `tool_use_prompt_token_count` | `tool_use_prompt_tokens` |
 
 Gemini mapping accepts both SDK objects and mapping-shaped usage metadata, validates each value independently, preserves partial metadata, and drops contradictory fields without failing an otherwise valid model response. Normal generation and structured output carry normalized usage on the response. Streaming accumulates cumulative usage snapshots without summing chunk counts.
@@ -217,11 +217,11 @@ Controls:
 
 ## 10. Configuration
 
-| Variable | Default | Purpose |
-| :--- | :--- | :--- |
-| `USAGE_TRACKING_ENABLED` | `true` | Master switch for centralized recording, metrics, and usage logs. |
-| `USAGE_IN_MEMORY_MAX_RECORDS` | `10000` | Maximum retained records in the local bounded repository (`1..1000000`). |
-| `MODEL_PRICING_JSON` | `[]` | Operator-supplied, provider-verified pricing definitions; empty means cost unavailable. |
+| Variable                      | Default | Purpose                                                                                 |
+| :---------------------------- | :------ | :-------------------------------------------------------------------------------------- |
+| `USAGE_TRACKING_ENABLED`      | `true`  | Master switch for centralized recording, metrics, and usage logs.                       |
+| `USAGE_IN_MEMORY_MAX_RECORDS` | `10000` | Maximum retained records in the local bounded repository (`1..1000000`).                |
+| `MODEL_PRICING_JSON`          | `[]`    | Operator-supplied, provider-verified pricing definitions; empty means cost unavailable. |
 
 See [Environment Configuration](../deployment/environment-configuration.md) and `apps/intelligence/.env.example`. Keep pricing and provider credentials in the deployment configuration/secret manager; never commit real prices as if they were immutable code constants or commit provider keys.
 

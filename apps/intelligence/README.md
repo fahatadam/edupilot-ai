@@ -105,8 +105,8 @@ pnpm test:bridge
 | `app/providers/`                              | `ModelProvider` Protocol, registry, factory, `adapters/openai.py`                                                                     | Implemented              |
 | `app/providers/adapters/gemini.py`            | Structural placeholder for future Gemini adapter                                                                                      | Placeholder              |
 | `app/services/`                               | `IntelligenceService`, `context_service`, `health_service`                                                                            | Implemented              |
-| `app/usage/`                                  | Provider-independent token collection, pricing registry, Decimal cost calculator, bounded repository, usage tracker                    | Implemented              |
-| `app/observability/`                          | Trusted usage context, central observability manager, metrics aggregates, safe structured logging, FastAPI wiring                      | Implemented              |
+| `app/usage/`                                  | Provider-independent token collection, pricing registry, Decimal cost calculator, bounded repository, usage tracker                   | Implemented              |
+| `app/observability/`                          | Trusted usage context, central observability manager, metrics aggregates, safe structured logging, FastAPI wiring                     | Implemented              |
 | `app/prompts/`                                | Versioned prompt templates & registry                                                                                                 | Reserved                 |
 | `app/rag/`                                    | Retrieval-augmented generation pipeline                                                                                               | Reserved                 |
 | `app/document_processing/`                    | Safe document extraction & chunking                                                                                                   | Reserved                 |
