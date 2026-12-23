@@ -38,9 +38,8 @@ export const navigationGroups: { title: string; items: NavigationItem[] }[] = [
       { title: 'EduTutor', href: '/dashboard/edututor', icon: Sparkles },
       {
         title: 'ResearchMate',
-        href: '/dashboard/coming-soon/researchmate',
+        href: '/dashboard/researchmate',
         icon: FlaskConical,
-        soon: true,
       },
       {
         title: 'DataLab',
@@ -120,19 +119,6 @@ export const legacyDashboardPaths: Record<string, string> = {
 
 export const futureModules = [
   {
-    id: 'researchmate',
-    title: 'ResearchMate',
-    purpose: 'Turn curiosity into thoughtful research.',
-    description:
-      'A future workspace for research questions, literature organisation and evidence-based academic writing.',
-    icon: FlaskConical,
-    capabilities: [
-      'Organise your reading',
-      'Explore research questions',
-      'Work with traceable sources',
-    ],
-  },
-  {
     id: 'datalab',
     title: 'DataLab',
     purpose: 'Find meaning in your data.',
@@ -201,7 +187,6 @@ export const futureModules = [
 ];
 
 export const legacyFutureModules: Record<string, string> = {
-  researchmate: 'researchmate',
   datalab: 'datalab',
   workspace: 'eduworkspace',
   talent: 'edutalent',

@@ -42,7 +42,7 @@ test('student pages open directly without service requests or browser errors', a
     '/edututor',
     '/mentor',
     '/settings',
-    '/modules/researchmate',
+    '/dashboard/researchmate',
   ]) {
     await page.goto(route);
     await expect(page).toHaveURL(new RegExp(route + '$'));
@@ -54,7 +54,7 @@ test('student pages open directly without service requests or browser errors', a
   await expect(
     page
       .getByRole('navigation', { name: 'Student navigation' })
-      .getByRole('link', { name: 'ResearchMate Soon', exact: true }),
+      .getByRole('link', { name: 'ResearchMate', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
   expect(requests).toEqual([]);
   expect(errors).toEqual([]);
