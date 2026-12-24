@@ -20,6 +20,7 @@ import {
   RotateCcw,
   FlaskConical,
   ChartNoAxesCombined,
+  PanelsTopLeft,
 } from 'lucide-react';
 import { Brand } from './brand';
 import { PreviewNotice } from './preview-notice';
@@ -46,6 +47,7 @@ const navigation = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/researchmate', label: 'ResearchMate', icon: FlaskConical },
   { href: '/dashboard/datalab', label: 'DataLab', icon: ChartNoAxesCombined },
+  { href: '/dashboard/workspace', label: 'EduWorkspace', icon: PanelsTopLeft },
   { href: '/edututor', label: 'EduTutor', icon: BookOpen },
   { href: '/mentor', label: 'My Mentor', icon: Compass },
   { href: '/academy', label: 'Learning Academy', icon: GraduationCap },

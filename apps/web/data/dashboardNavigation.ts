@@ -48,9 +48,8 @@ export const navigationGroups: { title: string; items: NavigationItem[] }[] = [
       },
       {
         title: 'EduWorkspace',
-        href: '/dashboard/coming-soon/eduworkspace',
+        href: '/dashboard/workspace',
         icon: PanelsTopLeft,
-        soon: true,
       },
     ],
   },
@@ -118,15 +117,6 @@ export const legacyDashboardPaths: Record<string, string> = {
 
 export const futureModules = [
   {
-    id: 'eduworkspace',
-    title: 'EduWorkspace',
-    purpose: 'A little more space for your ideas.',
-    description:
-      'A future academic workspace that brings your study materials, project notes and learning tasks together.',
-    icon: PanelsTopLeft,
-    capabilities: ['Organise study materials', 'Plan focused work', 'Connect your projects'],
-  },
-  {
     id: 'careerpilot',
     title: 'CareerPilot',
     purpose: 'Build a direction that feels like yours.',
@@ -177,7 +167,6 @@ export const futureModules = [
 ];
 
 export const legacyFutureModules: Record<string, string> = {
-  workspace: 'eduworkspace',
   talent: 'edutalent',
   opportunities: 'opportunityhub',
   career: 'careerpilot',
@@ -185,6 +174,8 @@ export const legacyFutureModules: Record<string, string> = {
 };
 
 export function canonicalDashboardPath(path: string): string {
+  if (path === '/modules/eduworkspace' || path === '/modules/workspace')
+    return '/dashboard/workspace';
   const legacy = legacyDashboardPaths[path];
   if (legacy) return legacy;
   const future = path.startsWith('/modules/')
