@@ -14,6 +14,7 @@ export default async function Page({ params }: { params: Promise<{ module: strin
   const { module } = await params;
   if (module === 'researchmate') redirect('/dashboard/researchmate');
   if (module === 'datalab') redirect('/dashboard/datalab');
+  if (module === 'eduworkspace') redirect('/dashboard/workspace');
   if (!futureModules.some((item) => item.id === module)) notFound();
   return <ComingSoon moduleId={module} />;
 }

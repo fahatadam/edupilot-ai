@@ -4,6 +4,7 @@
 @import './dashboard-supporting.css';
 @import './researchmate.css';
 @import './datalab.css';
+@import './eduworkspace.css';
 @source "../../../packages/ui/src";
 :root {
   --navy: #142b4a;
